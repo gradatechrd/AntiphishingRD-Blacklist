@@ -1,4 +1,4 @@
-# Script RouterOS. Generado por AntiPhishingRD (2026-11-13T01:29:51.733Z).
+# Script RouterOS. Generado por AntiPhishingRD (2026-12-19T19:38:05.662Z).
 # Importar con: /import file-name=mikrotik-antiphishingrd.rsc
 /ip dns static
 add name=02teste.cc type=A address=0.0.0.0 comment="AntiPhishingRD"
@@ -56,6 +56,7 @@ add name=lively-fog-af49.pablosoftwareplus.workers.dev type=A address=0.0.0.0 co
 add name=lokalna-oferrta19121.sbs type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=loop-lumen.com type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=loveher.dpdns.org type=A address=0.0.0.0 comment="AntiPhishingRD"
+add name=lumecasaeluz.top type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=lvdlm.buzz type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=mail.avicennaalliedhealthinstitute.org type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=mail.quietsurfwi.help type=A address=0.0.0.0 comment="AntiPhishingRD"

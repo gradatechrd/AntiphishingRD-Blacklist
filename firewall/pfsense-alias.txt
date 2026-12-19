@@ -1,5 +1,5 @@
 # Feed de dominios bloqueados para pfSense (pfBlockerNG DNSBL) y OPNsense
-# (bloqueador de dominios de Unbound). Generado por AntiPhishingRD (2026-11-13T01:29:51.733Z).
+# (bloqueador de dominios de Unbound). Generado por AntiPhishingRD (2026-12-19T19:38:05.662Z).
 02teste.cc
 0rder-ver1f2345.com
 1profitdeal.com
@@ -55,6 +55,7 @@ lively-fog-af49.pablosoftwareplus.workers.dev
 lokalna-oferrta19121.sbs
 loop-lumen.com
 loveher.dpdns.org
+lumecasaeluz.top
 lvdlm.buzz
 mail.avicennaalliedhealthinstitute.org
 mail.quietsurfwi.help

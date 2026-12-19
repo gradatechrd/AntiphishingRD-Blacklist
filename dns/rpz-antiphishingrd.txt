@@ -1,7 +1,7 @@
 $TTL 300
-@ SOA localhost. admin.localhost. (1794533391 3600 600 86400 300)
+@ SOA localhost. admin.localhost. (1797709085 3600 600 86400 300)
   NS  localhost.
-; Zona RPZ generada automaticamente por AntiPhishingRD (2026-11-13T01:29:51.733Z). No editar a mano.
+; Zona RPZ generada automaticamente por AntiPhishingRD (2026-12-19T19:38:05.662Z). No editar a mano.
 02teste.cc CNAME .
 0rder-ver1f2345.com CNAME .
 1profitdeal.com CNAME .
@@ -57,6 +57,7 @@ lively-fog-af49.pablosoftwareplus.workers.dev CNAME .
 lokalna-oferrta19121.sbs CNAME .
 loop-lumen.com CNAME .
 loveher.dpdns.org CNAME .
+lumecasaeluz.top CNAME .
 lvdlm.buzz CNAME .
 mail.avicennaalliedhealthinstitute.org CNAME .
 mail.quietsurfwi.help CNAME .
