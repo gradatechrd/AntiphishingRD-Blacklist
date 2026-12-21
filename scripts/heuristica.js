@@ -1,0 +1,496 @@
+(function(raiz, fabrica){
+  'use strict';
+  const api = Object.freeze(fabrica());
+  if(typeof module === 'object' && module.exports) module.exports = api;
+  else raiz.APR_HEURISTICA = api;
+})(typeof self !== 'undefined' ? self : this, function(){
+  'use strict';
+  const TLD_ALTO = ['tk','ml','ga','cf','gq','zip','mov','top','xyz','icu','cyou','sbs','cfd','rest','buzz','monster','quest','gdn','loan','click','bid','men','win','party','science','accountant','download','review','wang','surf','mom','lol'];
+  const TLD_MEDIO = ['work','link','cam','fit','support','fun','live','stream','cc','rocks','online','site','store','shop','vip','info'];
+  const SHORTENERS = ['bit.ly','tinyurl.com','t.co','goo.gl','ow.ly','is.gd','v.gd','buff.ly','cutt.ly','rebrand.ly','shorte.st','tiny.cc',
+    'n9.cl','acortar.link','t.ly','rb.gy','shorturl.at','s.id','lnkd.in','da.gd','qrco.de','bit.do','cut.do','me2.do','vgd.vg','tr.ee','urlz.fr','qr.link','qr.codes','qr.fm','me-qr.com','ead.me','bitly.cx','linkify.ru','urlto.me'];
+  const SUSPICIOUS_WORDS = ['login','secure','verify','verificacion','verificar','confirmar','cuenta','account','update','actualizar','bloqueado','bloqueada','suspendida','password','clave','recuperar','soporte','banco','seguridad','premio','reembolso',
+    'verified','validate','cancelar','cancelacion','debito','tarjeta','desbloquear','desbloqueo','reactivar','validar','validacion','token','pago','cobro','transferencia'];
+  const BRANDS = [
+    {nombre:'Banco BHD', claves:['bhdleon','bhd'], comun:['bhd'], oficiales:['bhd.com.do','bhdleon.com.do','mapfrebhd.com.do']},
+    {nombre:'Banco Popular', claves:['bancopopular','popularenlinea','popular'], comun:['popular'], oficiales:['popularenlinea.com','bpd.com.do','bancopopular.com.do','afppopular.com.do','popular.com','bancopopular.com','bancopopular.com.co','bancopopular.fi.cr']},
+    {nombre:'Banreservas', claves:['banreservas','banreserva'], oficiales:['banreservas.com','banreservas.com.do']},
+    {nombre:'Scotiabank', claves:['scotiabank','scotia'], comun:['scotia'], oficiales:['scotiabank.com.do','scotiabank.com','scotiabank.com.mx','scotiabank.com.pe','scotiabank.com.co','scotiabankchile.cl','scotiabank.cl','scotiabank.com.uy','scotiabankcolpatria.com']},
+    {nombre:'APAP', claves:['apap'], comun:['apap'], oficiales:['apap.com.do']},
+    {nombre:'Banco Santa Cruz', claves:['bancosantacruz'], oficiales:['bsc.com.do']},
+    {nombre:'Banco Promerica', claves:['promerica'], oficiales:['promerica.com.do'], confianza:/(^|\.)(banco)?promerica\.(com|fi\.cr|com\.(gt|sv|ni|hn|ec|pa))$/},
+    {nombre:'Claro', claves:['claro'], comun:['claro'], oficiales:['claro.com.do','claro.com'], confianza:/(^|\.)claro\.(com\.(ar|br|co|pe|ec|gt|hn|ni|sv|py|uy|pr)|cr|cl)$/},
+    {nombre:'Altice', claves:['altice'], comun:['altice'], oficiales:['altice.com.do','altice.com','altice.net','altice.pt']},
+    {nombre:'Edesur', claves:['edesur'], oficiales:['edesur.com.do','edesur.com.ar']},
+    {nombre:'Edenorte', claves:['edenorte'], oficiales:['edenorte.com.do']},
+    {nombre:'Edeeste', claves:['edeeste'], oficiales:['edeeste.com.do']},
+    {nombre:'DGII', claves:['dgii'], comun:['dgii'], oficiales:['dgii.gov.do']},
+    {nombre:'PayPal', claves:['paypal'], oficiales:['paypal.com','paypal.me','paypalobjects.com','paypal-community.com']},
+    {nombre:'Google', claves:['google','gmail'], comun:['gmail'], oficiales:['google.com','gmail.com','googleapis.com','withgoogle.com','google.org','googleblog.com','google.github.io'],
+      confianza:/(^|\.)google\.(com?\.[a-z]{2}|ad|ae|al|am|as|at|az|ba|be|bg|bs|bt|ca|cat|cd|ch|cl|cm|cv|cz|de|dj|dk|dm|dz|ee|es|fi|fr|gg|gr|hn|hr|ht|hu|ie|im|iq|is|it|je|jo|kg|kz|la|li|lk|lt|lu|lv|md|me|mk|mn|mu|mv|mw|ne|nl|no|pl|ps|pt|ro|rs|ru|rw|sc|se|sh|si|sk|sm|sn|sr|tg|tl|tm|tn|to|tt|vu|ws)$/},
+    {nombre:'Microsoft', claves:['microsoft','outlook','office365'], comun:['outlook'], oficiales:['microsoft.com','outlook.com','office.com','live.com','microsoftonline.com','office365.com','microsoft365.com','microsoftstore.com','microsoft.github.io','mcas.ms','mcas-gov.ms']},
+    {nombre:'Apple', claves:['apple','icloud'], comun:['apple'], oficiales:['apple.com','icloud.com','apple.com.cn']},
+    {nombre:'Amazon', claves:['amazon'], comun:['amazon'], oficiales:['amazon.com','amazonaws.com','amazonpay.com','amazon.jobs','amazon.work','amazon.dev','amazonlogistics.eu'],
+      confianza:/(^|\.)amazon\.(co\.(uk|jp|za)|com\.(mx|br|au|tr|be)|es|de|fr|it|ca|in|nl|se|pl|sg|ae|sa|eg|ie|cn)$/},
+    {nombre:'Netflix', claves:['netflix'], oficiales:['netflix.com','netflix.net','netflix.github.io','netflixtechblog.com']},
+    {nombre:'Instagram', claves:['instagram'], oficiales:['instagram.com']},
+    {nombre:'WhatsApp', claves:['whatsapp'], oficiales:['whatsapp.com','whatsapp.net']},
+    {nombre:'Facebook', claves:['facebook'], oficiales:['facebook.com','facebook.net','facebook.github.io']},
+    {nombre:'Mercado Libre', claves:['mercadolibre','mercadopago'], oficiales:['mercadolibre.com','mercadopago.com','mercadolibre.com.do','mercadolivre.com'],
+      confianza:/(^|\.)(mercadolibre\.(cl|co\.cr|com\.(ar|mx|co|pe|uy|ec|ve|bo|py|gt|hn|ni|pa|sv))|mercadopago\.(cl|com\.(ar|mx|br|co|pe|uy|ec))|mercadolivre\.com\.br)$/},
+    {nombre:'DHL', claves:['dhl'], comun:['dhl'], oficiales:['dhl.com','dhl.com.do','dhl.de','dhl.es','dhl.fr','dhl.it','dhl.nl','dhlecommerce.nl']},
+    {nombre:'FedEx', claves:['fedex'], comun:['fedex'], oficiales:['fedex.com']},
+    {nombre:'Binance', claves:['binance'], oficiales:['binance.com','binance.us','binance.org','binance.bh']},
+    {nombre:'Coinbase', claves:['coinbase'], oficiales:['coinbase.com']},
+    {nombre:'BBVA', claves:['bbva'], comun:['bbva'], oficiales:['bbva.com','bbva.es','bbva.mx','bbva.pe','bbva.com.co','bbva.com.ar','bbva.com.uy']},
+    {nombre:'Santander', claves:['santander'], comun:['santander'], oficiales:['santander.com','santander.es','bancosantander.es','santander.com.mx','santander.com.br','santander.cl','santander.com.uy','santander.com.ar','santander.co.uk','santander.com.co','santander.com.pe','santander.pl','santander.pt']},
+    {nombre:'Citibank', claves:['citibank'], oficiales:['citibank.com','citi.com']},
+    {nombre:'Steam', claves:['steampowered','steamcommunity'], oficiales:['steampowered.com','steamcommunity.com']},
+    {nombre:'Temu', claves:['temu'], comun:['temu'], oficiales:['temu.com']},
+    {nombre:'Shein', claves:['shein'], comun:['shein'], oficiales:['shein.com'], confianza:/(^|\.)shein\.(co\.uk|com\.(mx|br|co))$/},
+    {nombre:'AliExpress', claves:['aliexpress'], oficiales:['aliexpress.com','aliexpress.ru','aliexpress.us']}
+  ];
+  const TLD_DE_MARCA = {google:'Google', youtube:'Google', gmail:'Google', chrome:'Google', android:'Google', microsoft:'Microsoft', azure:'Microsoft', office:'Microsoft',
+    windows:'Microsoft', bing:'Microsoft', xbox:'Microsoft', amazon:'Amazon', aws:'Amazon', prime:'Amazon', apple:'Apple', netflix:'Netflix', dhl:'DHL', fedex:'FedEx', bbva:'BBVA',
+    santander:'Santander', visa:'Visa', citi:'Citibank'};
+  const esOficialDe = (b, host) => TLD_DE_MARCA[host.split('.').pop()] === b.nombre || b.oficiales.some(o => host === o || host.endsWith('.' + o)) || !!(b.confianza && b.confianza.test(host));
+  const TRUSTED_DOMAINS = [
+    'google.com', 'youtube.com', 'youtu.be', 'gmail.com', 'googleapis.com', 'gstatic.com', 'goo.gle', 'g.co', 'withgoogle.com',
+    'googlevideo.com', 'ytimg.com', 'google-analytics.com', 'googletagmanager.com', 'doubleclick.net', 'android.com', 'chrome.com',
+    'microsoft.com', 'microsoftonline.com', 'office.com', 'office.net', 'office365.com', 'microsoft365.com', 'live.com', 'outlook.com',
+    'sharepoint.com', 'onedrive.com', 'azure.com', 'windows.com', 'windowsupdate.com', 'bing.com', 'msn.com', 'skype.com', 'xbox.com',
+    'visualstudio.com', 'aka.ms', 'mcas.ms', 'mcas-gov.ms', 'myshn.net', 'cloud.sap', 'instructure.com', 'sway.cloud.microsoft',
+    'apple.com', 'icloud.com',
+    'facebook.com', 'facebook.net', 'fbcdn.net', 'fb.com', 'fb.me', 'messenger.com', 'instagram.com', 'cdninstagram.com', 'threads.net',
+    'whatsapp.com', 'whatsapp.net', 'wa.me', 'meta.com',
+    'amazon.com', 'primevideo.com',
+    'cloudflare.com', 'godaddy.com', 'digitalocean.com', 'akamai.com', 'oracle.com', 'ibm.com', 'supabase.com', 'vercel.com', 'netlify.com',
+    'github.com', 'gitlab.com', 'bitbucket.org', 'docker.com', 'npmjs.com', 'nodejs.org', 'pypi.org', 'python.org', 'stackoverflow.com',
+    'jquery.com', 'bootstrapcdn.com', 'mozilla.org', 'mozilla.net', 'wordpress.org', 'ubuntu.com', 'debian.org', 'letsencrypt.org',
+    'dropbox.com', 'box.com', 'slack.com', 'zoom.us', 'webex.com', 'notion.so', 'trello.com', 'asana.com', 'monday.com', 'atlassian.com',
+    'salesforce.com', 'linkedin.com', 'adobe.com', 'docusign.com', 'docusign.net', 'canva.com', 'figma.com', 'openai.com', 'chatgpt.com', 'anthropic.com', 'claude.ai',
+    'paypal.com', 'stripe.com', 'visa.com', 'mastercard.com', 'americanexpress.com', 'wise.com', 'westernunion.com', 'moneygram.com',
+    'remitly.com', 'xoom.com', 'scotiabank.com', 'popular.com', 'citi.com', 'citibank.com', 'chase.com', 'bankofamerica.com', 'wellsfargo.com', 'capitalone.com',
+    'bbva.com', 'bbva.es', 'bbva.mx', 'santander.com', 'santander.es', 'bancosantander.es', 'binance.com', 'coinbase.com',
+    'mercadolibre.com', 'mercadolibre.com.do', 'mercadopago.com', 'ebay.com', 'aliexpress.com', 'alibaba.com', 'temu.com', 'shein.com', 'walmart.com',
+    'dhl.com', 'dhl.de', 'fedex.com', 'ups.com', 'usps.com', 'airbnb.com', 'booking.com', 'expedia.com', 'uber.com',
+    'x.com', 'twitter.com', 'tiktok.com', 'pinterest.com', 'reddit.com', 'twitch.tv', 'snapchat.com', 'telegram.org', 'netflix.com', 'spotify.com',
+    'disneyplus.com', 'wikipedia.org', 'wikimedia.org', 'bbc.com', 'bbc.co.uk', 'cnn.com', 'nytimes.com', 'elpais.com', 'reuters.com', 'apnews.com',
+    'univision.com', 'telemundo.com', 'infobae.com', 'who.int', 'un.org', 'paho.org', 'worldbank.org', 'iadb.org', 'oas.org', 'europa.eu',
+    'vk.com', 'vk.ru', 'mail.ru', 'yandex.ru', 'baidu.com', 'qq.com', 'naver.com', 'daum.net', 'suning.com',
+    'gob.do', 'gov.do', 'mil.do', 'edu.do',
+    'bhd.com.do', 'bhdleon.com.do', 'popularenlinea.com', 'bpd.com.do', 'banreservas.com', 'banreservas.com.do',
+    'scotiabank.com.do', 'apap.com.do', 'claro.com.do', 'altice.com.do', 'edesur.com.do', 'edenorte.com.do', 'edeeste.com.do', 'viva.com.do',
+    'bsc.com.do', 'promerica.com.do', 'banesco.com.do', 'blh.com.do', 'bancoademi.com.do', 'lafise.com', 'qik.do', 'cardnet.com.do', 'azul.com.do',
+    'afpcrecer.com.do', 'humano.com.do', 'segurosreservas.com', 'universal.com.do', 'listindiario.com', 'diariolibre.com',
+    'antiphishingrd.org', 'gradatech.com'
+  ];
+  const DR_OFFICIAL = ['gob.do','gov.do','mil.do','edu.do','bhd.com.do','bhdleon.com.do','popularenlinea.com','bpd.com.do','banreservas.com','banreservas.com.do','scotiabank.com.do','apap.com.do','claro.com.do','altice.com.do','edesur.com.do','edenorte.com.do','edeeste.com.do','viva.com.do',
+    'bsc.com.do','promerica.com.do','banesco.com.do','blh.com.do','bancoademi.com.do','qik.do','cardnet.com.do','azul.com.do','afpcrecer.com.do','humano.com.do','segurosreservas.com','universal.com.do'];
+  const SHARED_HOSTING_DOMAINS = [
+    'cloudinary.com', 'imgur.com', 'ibb.co', 'postimg.cc',
+    'discord.com', 'discordapp.com', 'cdn.discordapp.com', 'media.discordapp.net',
+    'telegra.ph', 'pastebin.com',
+    'github.io', 'githubusercontent.com',
+    'amazonaws.com', 'azurewebsites.net', 'herokuapp.com', 'netlify.app', 'vercel.app', 'firebaseapp.com', 'web.app',
+    'blogspot.com', 'weebly.com', 'wixsite.com', 'glitch.me', 'repl.co', 'replit.dev', 'replit.app', 'pages.dev', 'surge.sh',
+    'ngrok.io', 'ngrok-free.app', 'ngrok.app',
+    'dropboxusercontent.com', 'googleusercontent.com',
+    'sites.google.com', 'forms.gle', 'docs.google.com',
+    'wasmer.app', 'onrender.com', 'fly.dev', 'railway.app', 'workers.dev', 'r2.dev', 'deno.dev', 'appspot.com',
+    'webflow.io', 'framer.app', 'framer.website', 'lovable.app', 'canva.site', 'godaddysites.com', 'square.site', 'carrd.co', '000webhostapp.com',
+  'drive.google.com', 'script.google.com', 'storage.googleapis.com', 'firebasestorage.googleapis.com', 'gist.github.com', 'gitlab.io', 'bitbucket.io', 'sharepoint.com', '1drv.ms', 'onedrive.live.com', 'blob.core.windows.net', 'web.core.windows.net', 'notion.site', 'wordpress.com', 'ipfs.io', 'dweb.link', 'translate.goog',
+    'cloudfront.net', 'mediafire.com', 'mega.nz', 'archive.org', 'jsdelivr.net', 'unpkg.com', 'sourceforge.net', 'wetransfer.com', 'catbox.moe', 'gofile.io', 'volces.com', 'aliyuncs.com', 'myqcloud.com',
+    'forms.office.com', 'jotform.com', 'typeform.com', 'linktr.ee', 't.me', '0zz0.com', 'oraclecloud.com','digitaloceanspaces.com','backblazeb2.com','wasabisys.com', 'lynk.id','mez.ink','taplink.cc','beacons.ai','bio.link'
+  ,
+    'duckdns.org','ddns.net','hopto.org','zapto.org','sytes.net','servehttp.com','dynv6.net','trycloudflare.com','strikingly.com','webnode.page','jimdosite.com','hostingersite.com','wixstudio.com'];
+  const SUFIJOS_DOBLES = ['com.do','gob.do','gov.do','org.do','net.do','edu.do','sld.do','web.do','art.do','mil.do',
+    'co.uk','org.uk','com.br','com.mx','com.co','com.ar','com.pe','com.ve','com.ec','com.pa','co.cr','com.gt','com.sv','com.hn','com.ni','com.pr','com.es','com.au','co.jp'];
+  function matchSufijo(host, lista){ return lista.find(d => host === d || host.endsWith('.' + d)) || null; }
+  function trustedDomainMatch(host){
+    if(matchSufijo(host, SHARED_HOSTING_DOMAINS)) return null;
+    const m = matchSufijo(host, TRUSTED_DOMAINS);
+    if(m) return m;
+    const deMarca = TLD_DE_MARCA[host.split('.').pop()];
+    if(deMarca) return deMarca;
+    const b = BRANDS.find(x => x.confianza && x.confianza.test(host));
+    return b ? b.nombre : null;
+  }
+  const NOMBRE_AL_AZAR_NORMAL = ['cloudfront.net','amazonaws.com','windows.net','azurewebsites.net','googleusercontent.com','googleapis.com','volces.com','aliyuncs.com','myqcloud.com','firebaseapp.com','web.app','appspot.com','herokuapp.com','oraclecloud.com','digitaloceanspaces.com','backblazeb2.com'];
+  function sharedHostingMatch(host){ return matchSufijo(host, SHARED_HOSTING_DOMAINS); }
+  const SOLO_URL_DOMAINS = ['amazonaws.com','cloudfront.net','googleusercontent.com','googleapis.com','sites.google.com','docs.google.com',
+    'drive.google.com','script.google.com','forms.gle','appspot.com','firebaseapp.com','web.app','blogspot.com','translate.goog',
+    'sharepoint.com','1drv.ms','onedrive.live.com','windows.net','azurewebsites.net','github.io','githubusercontent.com','gist.github.com',
+    'cloudinary.com','imgur.com','ibb.co','postimg.cc','discord.com','discordapp.com','discordapp.net','telegra.ph','pastebin.com',
+    'dropboxusercontent.com','ipfs.io','dweb.link',
+    'mediafire.com','mega.nz','archive.org','jsdelivr.net','unpkg.com','sourceforge.net','wetransfer.com','catbox.moe','gofile.io','volces.com','aliyuncs.com','myqcloud.com',
+    'forms.office.com','jotform.com','typeform.com','linktr.ee','t.me','0zz0.com',
+    'oraclecloud.com','digitaloceanspaces.com','backblazeb2.com','wasabisys.com',
+    'lynk.id','mez.ink','taplink.cc','beacons.ai','bio.link'];
+  function soloUrlHost(host){
+    if(isIpHost(host) || matchSufijo(host, SOLO_URL_DOMAINS) || matchSufijo(host, SHORTENERS)) return true;
+    const raiz = sharedHostingMatch(host);
+    return !!raiz && (host === raiz || host === 'www.' + raiz);
+  }
+  function esOficialRD(host){ return matchSufijo(host, DR_OFFICIAL); }
+  function dominioRegistrable(host){
+    const partes = host.split('.');
+    if(partes.length <= 2) return host;
+    const ult2 = partes.slice(-2).join('.');
+    if(SUFIJOS_DOBLES.includes(ult2)) return partes.slice(-3).join('.');
+    return ult2;
+  }
+  function punyDecode(input){
+    const base = 36, tMin = 1, tMax = 26, skew = 38, damp = 700;
+    let n = 128, i = 0, bias = 72;
+    const out = [];
+    let b = input.lastIndexOf('-');
+    if(b < 0) b = 0;
+    for(let j = 0; j < b; j++) out.push(input.charCodeAt(j));
+    const adapt = (delta, num, first) => {
+      delta = first ? Math.floor(delta / damp) : delta >> 1;
+      delta += Math.floor(delta / num);
+      let k = 0;
+      while(delta > ((base - tMin) * tMax) >> 1){ delta = Math.floor(delta / (base - tMin)); k += base; }
+      return k + Math.floor((base - tMin + 1) * delta / (delta + skew));
+    };
+    for(let idx = b > 0 ? b + 1 : 0; idx < input.length;){
+      const oldi = i;
+      for(let w = 1, k = base; ; k += base){
+        if(idx >= input.length) throw new Error('punycode');
+        const c = input.charCodeAt(idx++);
+        const digit = c - 48 < 10 ? c - 22 : c - 65 < 26 ? c - 65 : c - 97 < 26 ? c - 97 : base;
+        if(digit >= base) throw new Error('punycode');
+        i += digit * w;
+        const t = k <= bias ? tMin : k >= bias + tMax ? tMax : k - bias;
+        if(digit < t) break;
+        w *= base - t;
+      }
+      bias = adapt(i - oldi, out.length + 1, oldi === 0);
+      n += Math.floor(i / (out.length + 1));
+      i %= out.length + 1;
+      out.splice(i++, 0, n);
+    }
+    return String.fromCodePoint(...out);
+  }
+  function hostAUnicode(host){
+    return host.split('.').map(l => {
+      if(!l.startsWith('xn--')) return l;
+      try{ return punyDecode(l.slice(4)); }catch(e){ return l; }
+    }).join('.');
+  }
+  const CONFUSABLES = {
+    'а':'a','е':'e','о':'o','р':'p','с':'c','у':'y','х':'x','і':'i','ј':'j','ѕ':'s','ԁ':'d','һ':'h','ӏ':'l','ԛ':'q','ԝ':'w','ɡ':'g',
+    'α':'a','ο':'o','ν':'v','ε':'e','ι':'i','ρ':'p','τ':'t','κ':'k','υ':'u','χ':'x',
+    'ı':'i','ɩ':'i','ł':'l','ø':'o','đ':'d'
+  };
+  const SUSTITUCIONES = [['0','o'],['1','l'],['3','e'],['4','a'],['5','s'],['7','t'],['rn','m'],['vv','w']];
+  function esqueleto(s){
+    let r = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    r = [...r].map(c => CONFUSABLES[c] || c).join('');
+    return r.toLowerCase();
+  }
+  function sinSustituciones(s){
+    let r = s;
+    SUSTITUCIONES.forEach(([a,b]) => { r = r.split(a).join(b); });
+    return r;
+  }
+  function escrituras(s){
+    const set = new Set();
+    for(const c of s){
+      if(/[0-9-]/.test(c)) continue;
+      if(/[a-z\u00C0-\u024F]/i.test(c)) set.add('latin');
+      else if(/[\u0400-\u04FF]/.test(c)) set.add('cirilico');
+      else if(/[\u0370-\u03FF]/.test(c)) set.add('griego');
+      else set.add('otro');
+    }
+    return set;
+  }
+  function etiquetaEnganosa(l){
+    const e = escrituras(l);
+    if(e.has('latin') && (e.has('cirilico') || e.has('griego'))) return true;
+    if(e.size === 1 && (e.has('cirilico') || e.has('griego'))) return [...l].every(c => /[0-9-]/.test(c) || CONFUSABLES[c]);
+    return false;
+  }
+  const NO_IMITAN = new Set(['mail','email','clavo','clara','claros','claron','alice','alicia','justice','apply','ample','apples','maple','amazonas','amazona','promedica','goggle','lexpress','express','popul','edesa','outlooks','netflux','fedora','facebooks']);
+  const visual = s => s.replace(/[il1]/g, 'l').replace(/0/g, 'o').replace(/rn/g, 'm').replace(/vv/g, 'w').replace(/(.)\1{2,}/g, '$1');
+  function distancia(a, b){
+    const d = Array.from({length: a.length + 1}, (_, i) => [i]);
+    for(let j = 1; j <= b.length; j++) d[0][j] = j;
+    for(let i = 1; i <= a.length; i++){
+      for(let j = 1; j <= b.length; j++){
+        const cost = a[i-1] === b[j-1] ? 0 : 1;
+        d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + cost);
+        if(i > 1 && j > 1 && a[i-1] === b[j-2] && a[i-2] === b[j-1]) d[i][j] = Math.min(d[i][j], d[i-2][j-2] + 1);
+      }
+    }
+    return d[a.length][b.length];
+  }
+  function extractHost(raw){
+    let s = raw.trim();
+    if(!/^https?:\/\//i.test(s)) s = 'http://' + s;
+    try{
+      const u = new URL(s);
+      if(!['http:','https:'].includes(u.protocol)) return null;
+      return {host: u.hostname.toLowerCase().replace(/\.$/, ''), full: u.toString(), path: u.pathname, usuario: u.username, puerto: u.port};
+    }catch(e){ return null; }
+  }
+  function isIpHost(host){ return /^\d{1,3}(\.\d{1,3}){3}$/.test(host); }
+  function esDominioValido(host){
+    if(isIpHost(host)) return true;
+    return host.length <= 253 && /^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+(xn--[a-z0-9-]{1,59}|[a-z]{2,63})$/i.test(host);
+  }
+  function pareceCorreo(valor){
+    const v = valor.trim();
+    if(/^https?:\/\//i.test(v)) return false;
+    return /^[^\s@\/]+@[^\s@\/]+\.[^\s@\/]+$/.test(v);
+  }
+  const MARCA = '[OCULTO]';
+  const NOMBRES_EXACTOS = new Set(['code','sid','key','pin','sig','nonce','state','ticket','user','usuario','username',
+    'login','mail','tel','movil','account','cuenta','iban','dni','documento','ssn','pass','pwd','saml','samlresponse',
+    'samlrequest','hash','mfa','vcode','magic','u','e','p','id','uid','userid','cid','rut','nit','curp','nss']);
+  const FRAGMENTOS = ['token','passw','contrasen','clave','secret','session','sesion','apikey','otp','jwt','cedula',
+    'credential','credencial','signature','firma','cvv','cvc','tarjeta','card','email','correo','phone','telefono',
+    'celular','whatsapp','auth','bearer','cookie','verif','recovery','reset','invite','invitacion','oauth','amz','goog'];
+  const RE_EMAIL = /[A-Za-z0-9._%+-]+(@|%40)[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
+  const RE_CEDULA = /(^|[^0-9])\d{3}[- .]?\d{7}[- .]?\d([^0-9]|$)/;
+  const RE_TEL_DO = /(^|[^0-9])(\+?1[- .]?)?\(?(809|829|849)\)?[- .]?\d{3}[- .]?\d{4}([^0-9]|$)/;
+  function nombreSensible(nombre){
+    const n = String(nombre).toLowerCase().replace(/[^a-z0-9]/g, '');
+    return !!n && (NOMBRES_EXACTOS.has(n) || FRAGMENTOS.some(f => n.includes(f)));
+  }
+  function luhn(d){
+    let suma = 0, doble = false;
+    for(let i = d.length - 1; i >= 0; i--){ let x = d.charCodeAt(i) - 48; if(doble){ x *= 2; if(x > 9) x -= 9; } suma += x; doble = !doble; }
+    return suma % 10 === 0;
+  }
+  function tieneTarjeta(v){
+    return (v.match(/\d[\d -]{11,22}\d/g) || []).some(x => { const d = x.replace(/\D/g, ''); return d.length >= 13 && d.length <= 19 && luhn(d); });
+  }
+  function pareceToken(v){
+    if(!v || v.length < 16) return false;
+    if(/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(v)) return true;
+    if(/^[a-f0-9]{16,}$/i.test(v)) return true;
+    return v.length >= 20 && /^[A-Za-z0-9_\-%.~+/=]+$/.test(v) && /\d/.test(v) && /[A-Za-z]/.test(v);
+  }
+  function base64ConCorreo(v){
+    if(!/^[A-Za-z0-9+/_-]{8,}={0,2}$/.test(v) || v.length > 512) return false;
+    try{
+      let b = v.replace(/-/g, '+').replace(/_/g, '/');
+      while(b.length % 4) b += '=';
+      return RE_EMAIL.test(atob(b));
+    }catch(e){ return false; }
+  }
+  function tipoSensible(valor){
+    let v = String(valor == null ? '' : valor);
+    try{ v = decodeURIComponent(v); }catch(e){}
+    if(!v) return null;
+    if(RE_EMAIL.test(v) || base64ConCorreo(v)) return 'correo';
+    if(tieneTarjeta(v)) return 'tarjeta';
+    if(RE_CEDULA.test(v)) return 'cedula';
+    if(RE_TEL_DO.test(v)) return 'telefono';
+    if(pareceToken(v)) return 'token';
+    if(/\d{10,}/.test(v)) return 'numero';
+    return null;
+  }
+  function sanearUrl(entrada, profundidad){
+    profundidad = profundidad || 0;
+    let u;
+    try{ u = new URL(entrada); }catch(e){ return null; }
+    if(u.protocol !== 'http:' && u.protocol !== 'https:') return null;
+    const tipos = new Set();
+    if(u.username || u.password){ u.username = ''; u.password = ''; tipos.add('credenciales'); }
+    if(u.hash){ if(/[=@]/.test(u.hash) || tipoSensible(u.hash.slice(1))) tipos.add('fragmento'); u.hash = ''; }
+    u.pathname = u.pathname.split('/').map(seg => seg.split(';').map((parte, i) => {
+      const eq = parte.indexOf('=');
+      if(i > 0 && eq > 0){
+        const nombre = parte.slice(0, eq);
+        if(nombreSensible(nombre) || tipoSensible(parte.slice(eq + 1))){ tipos.add('parametro'); return nombre + '=' + MARCA; }
+        return parte;
+      }
+      const t = tipoSensible(parte);
+      if(t){ tipos.add(t); return MARCA; }
+      return parte;
+    }).join(';')).join('/');
+    const pares = Array.from(u.searchParams);
+    if(pares.length > 40){ u.search = ''; tipos.add('parametro'); }
+    else if(pares.length){
+      const limpios = pares.map(([nombre, valor]) => {
+        if(nombreSensible(nombre)){ tipos.add('parametro'); return [nombre, MARCA]; }
+        if(/^https?:\/\//i.test(valor) && profundidad < 2){
+          const dentro = sanearUrl(valor, profundidad + 1);
+          if(dentro){ dentro.tipos.forEach(x => tipos.add(x)); return [nombre, dentro.url]; }
+          tipos.add('parametro'); return [nombre, MARCA];
+        }
+        const t = tipoSensible(valor);
+        if(t){ tipos.add(t); return [nombre, MARCA]; }
+        return [nombre, valor];
+      });
+      u.search = '';
+      limpios.forEach(([n, v]) => u.searchParams.append(n, v));
+    }
+    return {url: u.toString(), tipos: Array.from(tipos)};
+  }
+  function ocultarTokens(fullUrl){
+    const r = sanearUrl(fullUrl);
+    if(!r) return {url: fullUrl, oculto: false, tipos: []};
+    return {url: r.url, oculto: r.tipos.length > 0, tipos: r.tipos};
+  }
+  const NOMBRE_TIPO = {credenciales: 'usuario y clave', fragmento: 'datos tras la “#”', parametro: 'parámetros de sesión o de identidad',
+    correo: 'un correo', tarjeta: 'un número de tarjeta', cedula: 'una cédula', telefono: 'un teléfono', token: 'un token de sesión', numero: 'un número largo'};
+  function listaTipos(tipos){
+    const n = tipos.filter(t => t !== 'fragmento' || tipos.length === 1).map(t => NOMBRE_TIPO[t]).filter(Boolean);
+    if(n.length <= 1) return n[0] || 'datos personales';
+    return n.slice(0, -1).join(', ') + ' y ' + n[n.length - 1];
+  }
+  const PEGADAS = SUSPICIOUS_WORDS.concat(['online','enlinea','linea','premios','promo','promocion','oferta','ofertas','regalo','bono','sorteo','ganador',
+    'app','web','movil','rd','pagos','pay','cliente','clientes','seguro','segura','acceso','ingreso','ingresar','entrar','portal','banca','personal','empresas',
+    'servicio','servicios','ayuda','aviso','alerta','factura','recarga','prestamo','prestamos','paquete','envio','envios','tracking','entrega','aduana','id','support','help','signin']);
+  function apareceMarca(texto, clave, comun){
+    if(!comun) return texto.includes(clave) ? 'exacta' : null;
+    for(const tok of texto.split(/[^a-z0-9]+/)){
+      if(tok === clave) return 'exacta';
+      const resto = tok.startsWith(clave) ? tok.slice(clave.length) : tok.endsWith(clave) ? tok.slice(0, -clave.length) : null;
+      if(resto && (/^\d+$/.test(resto) || PEGADAS.includes(resto.replace(/\d+$/, '')))) return 'pegada';
+    }
+    return null;
+  }
+  const GOBIERNO_EXTRANJERO = /\.(gov|mil|edu)$|\.(gob|gov|gouv|edu|ac|go|mil)\.[a-z]{2}$/;
+  const RE_EJECUTABLE = /\.(exe|scr|msi|apk|apks|xapk|sh|elf|mips|mipsel|mpsl|arm[4-7]?|m68k|ppc|sh4|spc|ps1|vbs|hta|jar|bat|cmd|lnk|iso|img|dmg|pkg)$/i;
+  const esIpPrivada = h => /^(10|127|0)\.|^192\.168\.|^169\.254\.|^172\.(1[6-9]|2\d|3[01])\.|^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(h);
+  function puntosPorAntiguedad(dias){ return dias <= 7 ? 30 : dias <= 30 ? 20 : dias <= 90 ? 8 : 0; }
+  function runHeuristics(parsed){
+    const host = parsed.host;
+    const findings = [];
+    const add = (pts, text, cat) => findings.push({pts, text, cat});
+    const registrable = dominioRegistrable(host);
+    const etiqueta = registrable.split('.')[0];
+    const unicode = hostAUnicode(host);
+    const esIdn = unicode !== host;
+    const oficialDe = BRANDS.find(b => esOficialDe(b, host));
+    const protegido = trustedDomainMatch(host);
+    const conocido = !!(oficialDe || protegido);
+    const plataforma = protegido ? null : sharedHostingMatch(host);
+    const propio = plataforma ? (host === plataforma ? '' : host.slice(0, -plataforma.length - 1)) : host;
+    const esIp = isIpHost(host), ipPrivada = esIp && esIpPrivada(host);
+    if(plataforma === 'translate.goog' && propio && !parsed.usuario){
+      const original = propio.replace(/--/g, '\u0000').replace(/-/g, '.').replace(/\u0000/g, '-');
+      if(original.includes('.')){
+        const r = runHeuristics(Object.assign({}, parsed, {host: original}));
+        r.findings.push({pts: 0, text: `Es ${original} visto a través del traductor de Google.`, cat: 'Info'});
+        return Object.assign(r, {registrable: host, oficialDe: null});
+      }
+    }
+    if(parsed.usuario){
+      const citable = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(parsed.usuario) && !tipoSensible(parsed.usuario);
+      add(citable ? 45 : 30, `El enlace esconde el dominio real detrás de una “@”: lo que aparece antes ${citable ? `(“${parsed.usuario}”) ` : ''}no es el sitio al que te lleva.`, 'Dominio oculto');
+    }
+    if(esIp){
+      add(ipPrivada ? 0 : 30, ipPrivada ? 'Es una dirección de una red privada (tu casa u oficina), no un sitio público.' : 'Usa una dirección IP en vez de un nombre de dominio, algo raro en sitios legítimos.', ipPrivada ? 'Info' : 'IP como dominio');
+    }
+    if(parsed.puerto && !['80','443'].includes(parsed.puerto) && !ipPrivada){
+      add(8, `Usa un puerto poco común (${parsed.puerto}).`, 'Estructura anómala');
+    }
+    const tld = host.split('.').pop();
+    const tldRiesgo = conocido ? 0 : TLD_ALTO.includes(tld) ? 2 : TLD_MEDIO.includes(tld) ? 1 : 0;
+    if(tldRiesgo === 2) add(20, `Termina en .${tld}, una extensión muy usada en campañas de phishing.`, 'TLD sospechoso');
+    else if(tldRiesgo === 1) add(8, `Termina en .${tld}, una extensión con abuso frecuente.`, 'TLD sospechoso');
+    const wordHost = conocido ? null : SUSPICIOUS_WORDS.find(w => propio.includes(w));
+    const palabraClave = !!wordHost || /-/.test(propio) || tldRiesgo > 0;
+    let marcaHit = null;
+    if(!conocido && !esIp && propio && !GOBIERNO_EXTRANJERO.test(host)){
+      const propioUni = hostAUnicode(propio);
+      const esq = esqueleto(propioUni);
+      const esqSust = sinSustituciones(esq);
+      const etiqSrc = plataforma ? propio.split('.').pop() : etiqueta;
+      const etiqEsq = esqueleto(hostAUnicode(etiqSrc));
+      const etiqSust = sinSustituciones(etiqEsq);
+      buscar:
+      for(const b of BRANDS){
+        for(const k of b.claves){
+          const comun = (b.comun || []).includes(k);
+          const directa = apareceMarca(esq, k, comun);
+          if(directa){
+            const fuerte = !comun || directa === 'pegada' || palabraClave || !!plataforma;
+            marcaHit = {b, clave: k, tipo: fuerte ? 'mencion' : 'generica'}; break buscar;
+          }
+          if(k.length >= 5 && esqSust !== esq && apareceMarca(esqSust, k, comun)){ marcaHit = {b, clave: k, tipo: 'typo'}; break buscar; }
+        }
+      }
+      if(!marcaHit && etiqSust.length >= 4 && !NO_IMITAN.has(etiqEsq)){
+        let mejor = null;
+        for(const b of BRANDS) for(const k of b.claves){
+          if(k.length < 5) continue;
+          const igualALaVista = etiqEsq !== k && visual(etiqEsq) === visual(k);
+          const max = k.length >= 9 ? 2 : 1;
+          const d = igualALaVista ? 0.5 : distancia(etiqSust, k);
+          if(d > 0 && d <= max && (!mejor || d < mejor.d)) mejor = {b, clave: k, d, corta: (k.length <= 7 || d === 2) && !igualALaVista, muyCorta: k.length <= 7};
+        }
+        if(mejor) marcaHit = {b: mejor.b, clave: mejor.clave, tipo: mejor.corta && !wordHost && !/-/.test(propio) && tldRiesgo < 2 && (!plataforma || mejor.muyCorta) ? 'parecida' : 'typo'};
+      }
+      if(esIdn){
+        const enganosa = propioUni.split('.').some(etiquetaEnganosa);
+        if(enganosa || (marcaHit && marcaHit.tipo !== 'generica' && marcaHit.tipo !== 'parecida')){
+          add(40, `Usa letras de otro alfabeto que se ven iguales a las latinas (“${unicode}”)${marcaHit ? ' para imitar a ' + marcaHit.b.nombre : ''}.`, 'Homógrafo / punycode');
+        }
+      }
+      if(marcaHit){
+        const oficial = marcaHit.b.oficiales[0];
+        const {clave, tipo, b} = marcaHit;
+        if(tipo === 'typo') add(35, `Se parece mucho a “${clave}” (${b.nombre}), pero no es igual. El sitio oficial es ${oficial}.`, 'Typosquatting de marca');
+        else if(tipo === 'mencion') add(28, `Usa el nombre de ${b.nombre}, pero no es su dominio oficial (${oficial}).`, 'Typosquatting de marca');
+        else if(tipo === 'parecida') add(8, `Se escribe casi igual que “${clave}”. Si esperabas a ${b.nombre}, su sitio oficial es ${oficial}.`, 'Typosquatting de marca');
+        else add(8, `Contiene la palabra “${clave}”, que coincide con ${b.nombre}. Su sitio oficial es ${oficial}.`, 'Typosquatting de marca');
+      }
+      const trampa = BRANDS.flatMap(b => b.oficiales).find(o => (`.${propio}`).includes(`.${o}.`) || (plataforma && propio.replace(/-/g, '.').includes(o)));
+      if(trampa) add(30, `Pone “${trampa}” al principio para parecer el sitio oficial, pero el dominio real es ${plataforma ? host : registrable}.`, 'Typosquatting de marca');
+    }
+    const imita = !!marcaHit && (marcaHit.tipo === 'typo' || marcaHit.tipo === 'mencion');
+    if(esIdn && !findings.some(f => f.cat === 'Homógrafo / punycode')){
+      add(0, `Usa caracteres internacionales (“${unicode}”). Es normal en dominios con ñ, acentos u otros alfabetos.`, 'Info');
+    }
+    const shortenerHit = matchSufijo(host, SHORTENERS);
+    if(shortenerHit) add(15, `Es un enlace acortado (${shortenerHit}) y no pudimos ver el destino real.`, 'Dominio acortado');
+    if(!conocido){
+      const hyphenCount = (unicode.match(/-/g) || []).length;
+      if(hyphenCount >= 3) add(10, `El dominio tiene ${hyphenCount} guiones, un patrón común en dominios de suplantación.`, 'Estructura anómala');
+      const profundidad = host.split('.').length - registrable.split('.').length;
+      if(!plataforma && !GOBIERNO_EXTRANJERO.test(host) && profundidad >= 3) add(10, `Tiene ${profundidad} niveles de subdominio, algo inusual.`, 'Estructura anómala');
+      if(unicode.length > 40 && !GOBIERNO_EXTRANJERO.test(host)) add(6, `El dominio es muy largo (${unicode.length} caracteres).`, 'Estructura anómala');
+      const ruta = (parsed.path || '').toLowerCase();
+      const wordPath = !wordHost && SUSPICIOUS_WORDS.find(w => ruta.includes(w));
+      if(wordHost) add(12, `El dominio contiene la palabra “${wordHost}”, típica de páginas que buscan generar urgencia.`, 'Palabra de urgencia');
+      else if(wordPath) add(5, `La ruta contiene la palabra “${wordPath}”.`, 'Palabra de urgencia');
+      if(imita && (wordHost || wordPath) && tldRiesgo) add(18, 'Junta el nombre de una marca, una palabra de urgencia y una extensión riesgosa: así se arma la mayoría de las páginas falsas.', 'Typosquatting de marca');
+      if(plataforma && !imita && ruta.length > 1){
+        const b = BRANDS.find(x => x.claves.some(k => ruta.split(/[\/._-]+/).includes(k)));
+        if(b) add(20, `Es una página gratuita en ${plataforma} que usa el nombre de ${b.nombre} en su dirección.`, 'Hosting instantáneo sospechoso');
+      }
+    }
+    const randomLabel = conocido || esIp || (plataforma && NOMBRE_AL_AZAR_NORMAL.includes(plataforma)) || GOBIERNO_EXTRANJERO.test(host) ? null : propio.split('.').find(l => {
+      if(l.length < 5 || l.startsWith('xn--')) return false;
+      const digits = (l.match(/\d/g) || []).length;
+      return digits >= 3 && (digits / l.length) >= 0.25 && /[a-z]/i.test(l);
+    });
+    if(randomLabel){
+      const grupos = randomLabel.match(/\d+/g) || [];
+      const normal = grupos.length === 1 && grupos[0].length <= 4;
+      add(normal ? 4 : 18, normal ? `El nombre “${randomLabel}” lleva varios números.` : `El segmento “${randomLabel}” mezcla letras y números de forma poco natural, típico de dominios generados en masa.`, 'Patrón generado automáticamente');
+      if(plataforma) add(20, `Está en ${plataforma}, una plataforma de publicación gratuita e instantánea, con un subdominio aleatorio: patrón frecuente en phishing de corta duración.`, 'Hosting instantáneo sospechoso');
+    }
+    if(plataforma && imita) add(30, `Imita a una marca conocida desde ${plataforma}, una plataforma de publicación gratuita. Las entidades reales no atienden a sus clientes desde ahí.`, 'Hosting instantáneo sospechoso');
+    if(!conocido && !ipPrivada && RE_EJECUTABLE.test(parsed.path || '')){
+      const ext = parsed.path.split('.').pop().toLowerCase();
+      if(esIp) add(35, `Descarga un programa (.${ext}) directamente desde una dirección IP: es la forma habitual de repartir malware.`, 'Estructura anómala');
+      else if(ext === 'apk') add(18, 'Descarga una app de Android fuera de la tienda oficial. No la instales si te llegó por un mensaje.', 'Estructura anómala');
+      else add(8, `Descarga un archivo ejecutable (.${ext}). Ábrelo solo si tú buscaste ese programa.`, 'Estructura anómala');
+    }
+    const score = Math.min(100, findings.reduce((s, f) => s + f.pts, 0));
+    const reasons = findings.filter(f => f.pts > 0).map(f => f.text);
+    const categories = [...new Set(findings.filter(f => f.pts > 0).map(f => f.cat))];
+    const CATS_REVISION = ['Typosquatting de marca', 'Homógrafo / punycode', 'Dominio oculto', 'IP como dominio', 'Hosting instantáneo sospechoso'];
+    const paraRevision = !ipPrivada && !conocido && (findings.some(f => CATS_REVISION.includes(f.cat) && f.pts >= 20) || score >= 25);
+    return {score, findings, reasons, categories, registrable, unicode: esIdn ? unicode : null, oficialDe, paraRevision};
+  }
+  return {SHORTENERS, DR_OFFICIAL, TRUSTED_DOMAINS, SHARED_HOSTING_DOMAINS, SOLO_URL_DOMAINS, BRANDS, matchSufijo, trustedDomainMatch, sharedHostingMatch, soloUrlHost, esOficialRD, dominioRegistrable, hostAUnicode, extractHost, isIpHost, esDominioValido, pareceCorreo, sanearUrl, ocultarTokens, listaTipos, runHeuristics, puntosPorAntiguedad};
+});
