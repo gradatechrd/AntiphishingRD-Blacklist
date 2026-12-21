@@ -1,6 +1,8 @@
 const fs = require("fs");
 const path = require("path");
+const zlib = require("zlib");
 const { sanearUrl, urlParaVisitar } = require("./privacidad");
+const { SHARED_HOSTING_DOMAINS, trustedDomainMatch, sharedHostingMatch, soloUrlHost } = require("./heuristica");
 const CFG = JSON.parse(fs.readFileSync(path.join(__dirname, "consenso.config.json"), "utf8"));
 const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
 const [OWNER, REPO] = (process.env.GITHUB_REPOSITORY || "").split("/");
@@ -10,149 +12,16 @@ const URLHAUS_KEY = process.env.URLHAUS_AUTH_KEY || "";
 const GSB_KEY = process.env.GOOGLE_SAFE_BROWSING_KEY || "";
 const SOLO_ISSUE = /^[1-9]\d{0,8}$/.test(process.env.SOLO_ISSUE_NUMERO || "") ? process.env.SOLO_ISSUE_NUMERO : "";
 const GH_API = "https://api.github.com";
-const TRUSTED_DOMAINS = [
-  "google.com",
-  "youtube.com",
-  "gmail.com",
-  "googleapis.com",
-  "gstatic.com",
-  "microsoft.com",
-  "office.com",
-  "live.com",
-  "outlook.com",
-  "sharepoint.com",
-  "onedrive.com",
-  "azure.com",
-  "apple.com",
-  "icloud.com",
-  "facebook.com",
-  "instagram.com",
-  "whatsapp.com",
-  "meta.com",
-  "amazon.com",
-  "cloudflare.com",
-  "godaddy.com",
-  "digitalocean.com",
-  "dropbox.com",
-  "box.com",
-  "slack.com",
-  "zoom.us",
-  "webex.com",
-  "notion.so",
-  "trello.com",
-  "asana.com",
-  "monday.com",
-  "atlassian.com",
-  "github.com",
-  "gitlab.com",
-  "bitbucket.org",
-  "salesforce.com",
-  "linkedin.com",
-  "adobe.com",
-  "docusign.com",
-  "paypal.com",
-  "stripe.com",
-  "gob.do",
-  "gov.do",
-  "mil.do",
-  "edu.do",
-  "bhd.com.do",
-  "bhdleon.com.do",
-  "popularenlinea.com",
-  "bpd.com.do",
-  "banreservas.com",
-  "banreservas.com.do",
-  "scotiabank.com.do",
-  "apap.com.do",
-  "claro.com.do",
-  "altice.com.do",
-  "edesur.com.do",
-  "edenorte.com.do"
-];
-function esDominioDeConfianza(domain) {
-  if (esHostingCompartido(domain)) return null;
-  return TRUSTED_DOMAINS.find((d) => domain === d || domain.endsWith("." + d)) || null;
-}
+const esDominioDeConfianza = (domain) => trustedDomainMatch(domain);
+const esHostingCompartido = (domain) => sharedHostingMatch(domain);
 function dominioExcluidoPorPolitica(domain) {
   if (/\.do$/i.test(domain)) return "un dominio .do (República Dominicana)";
   if (/\.gov$/i.test(domain)) return "un dominio gubernamental (.gov)";
   if (/\.(gob|gov)\.[a-z]{2,}$/i.test(domain)) return "un dominio gubernamental";
   return null;
 }
-const SHARED_HOSTING_DOMAINS = [
-  "cloudinary.com",
-  "imgur.com",
-  "ibb.co",
-  "postimg.cc",
-  "discord.com",
-  "discordapp.com",
-  "cdn.discordapp.com",
-  "media.discordapp.net",
-  "telegra.ph",
-  "pastebin.com",
-  "github.io",
-  "githubusercontent.com",
-  "amazonaws.com",
-  "azurewebsites.net",
-  "herokuapp.com",
-  "netlify.app",
-  "vercel.app",
-  "firebaseapp.com",
-  "web.app",
-  "blogspot.com",
-  "weebly.com",
-  "wixsite.com",
-  "glitch.me",
-  "repl.co",
-  "replit.dev",
-  "replit.app",
-  "pages.dev",
-  "surge.sh",
-  "ngrok.io",
-  "ngrok-free.app",
-  "ngrok.app",
-  "dropboxusercontent.com",
-  "googleusercontent.com",
-  "sites.google.com",
-  "forms.gle",
-  "docs.google.com",
-  "wasmer.app",
-  "onrender.com",
-  "fly.dev",
-  "railway.app",
-  "workers.dev",
-  "r2.dev",
-  "deno.dev",
-  "appspot.com",
-  "webflow.io",
-  "framer.app",
-  "framer.website",
-  "lovable.app",
-  "canva.site",
-  "godaddysites.com",
-  "square.site",
-  "carrd.co",
-  "000webhostapp.com",
-  "drive.google.com",
-  "script.google.com",
-  "storage.googleapis.com",
-  "firebasestorage.googleapis.com",
-  "gist.github.com",
-  "gitlab.io",
-  "bitbucket.io",
-  "sharepoint.com",
-  "1drv.ms",
-  "onedrive.live.com",
-  "blob.core.windows.net",
-  "web.core.windows.net",
-  "notion.site",
-  "wordpress.com",
-  "ipfs.io",
-  "dweb.link",
-  "translate.goog"
-];
-function esHostingCompartido(domain) {
-  return SHARED_HOSTING_DOMAINS.find((d) => domain === d || domain.endsWith("." + d)) || null;
+function esHostSoloUrl(domain) {
+  return ipPublica(domain) || soloUrlHost(domain);
 }
 const REGEX_DOMINIO = /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+(xn--[a-z0-9-]{1,59}|[a-z]{2,63})$/;
 function dominioValido(d) {
@@ -369,15 +238,19 @@ function reglaSoloUrl({ esIp, host, url, listasUrl, urlscan, urlhaus, vtUrl, vtI
   const confirma = votos.length >= R.minVotos || !dominicano && votos.length === 1 && apoyo.length >= 1;
   return { confirma, votos, apoyo };
 }
+function mismoSitio(pagina, domain) {
+  const d = String(pagina || "").toLowerCase().replace(/\.$/, "");
+  return d === domain || d === "www." + domain || "www." + d === domain;
+}
 async function buscarUrlscanExistente(domain) {
+  if (!dominioValido(domain)) return null;
   try {
     const headers = URLSCAN_KEY ? { "API-Key": URLSCAN_KEY } : {};
-    const r = await fetch(`https://urlscan.io/api/v1/search/?q=domain:${encodeURIComponent(domain)}&size=5`, { headers });
+    const consulta = encodeURIComponent(`page.domain:"${domain}" AND date:>now-30d`);
+    const r = await fetch(`https://urlscan.io/api/v1/search/?q=${consulta}&size=5`, { headers });
     if (!r.ok) return null;
     const data = await r.json();
-    if (!data.results || !data.results.length) return null;
-    const conVeredicto = data.results.find((x) => x.verdicts && typeof x.verdicts.overall !== "undefined");
-    return conVeredicto || data.results[0];
+    return (Array.isArray(data.results) ? data.results : []).find((x) => x && x.page && mismoSitio(x.page.domain, domain) && x.verdicts && x.verdicts.overall) || null;
   } catch (e) {
     return null;
   }
@@ -395,7 +268,7 @@ async function enviarNuevoUrlscan(domain, urlCompleta, visibilidad = process.env
       return null;
     }
     const { api } = await submit.json();
-    if (!api) return null;
+    if (typeof api !== "string" || !api.startsWith("https://urlscan.io/api/")) return null;
     for (let i = 0; i < 6; i++) {
       await new Promise((res) => setTimeout(res, 8e3));
       const r = await fetch(api, { headers: { "API-Key": URLSCAN_KEY } });
@@ -412,6 +285,7 @@ async function consultarUrlscan(domain, urlCompleta) {
   if (!resultado) return { disponible: false };
   const overall = resultado.verdicts && resultado.verdicts.overall;
   if (!overall) return { disponible: false };
+  if (!resultado.page || !mismoSitio(resultado.page.domain, domain)) return { disponible: true, malicious: false, score: 0, flagged: false, redirigido: true };
   return { disponible: true, malicious: !!overall.malicious, score: overall.score || 0, flagged: !!overall.malicious };
 }
 async function consultarUrlhaus(urlCompleta) {
@@ -469,7 +343,7 @@ async function descargarTexto(url, maxBytes) {
   return t;
 }
 function conjuntoDeDominios(texto, minimo) {
-  const set = /* @__PURE__ */ new Set();
+  const set = new Set();
   for (const l of texto.split("\n")) {
     const d = l.trim().split(/\s+/).pop().toLowerCase().replace(/\.$/, "");
     if (d && !d.startsWith("#") && dominioValido(d)) set.add(d);
@@ -482,7 +356,7 @@ function claveUrl(valor) {
     const u = new URL(String(valor).trim());
     if (!["http:", "https:"].includes(u.protocol)) return null;
     const h = u.hostname.toLowerCase().replace(/\.$/, "");
-    if (!dominioValido(h)) return null;
+    if (!hostValido(h)) return null;
     return `${h}${u.port ? ":" + u.port : ""}${u.pathname === "/" ? "" : u.pathname}${u.search}`;
   } catch (e) {
     return null;
@@ -490,7 +364,7 @@ function claveUrl(valor) {
 }
 async function cargarListas() {
   if (listasCache) return listasCache;
-  listasCache = { pdb: null, pd: null, permitidos: /* @__PURE__ */ new Set() };
+  listasCache = { pdb: null, pd: null, permitidos: new Set() };
   if (LP.habilitadas === false) return listasCache;
   const intentar = async (nombre, fn) => {
     try {
@@ -513,7 +387,7 @@ async function cargarUrlsPdb() {
   urlsPdbCache = false;
   if (LP.habilitadas === false) return urlsPdbCache;
   try {
-    const set = /* @__PURE__ */ new Set();
+    const set = new Set();
     for (const l of (await descargarTexto(RAW_PDB + "phishing-links-ACTIVE.txt", 3e8)).split("\n")) {
       const k = claveUrl(l);
       if (k) set.add(k);
@@ -523,6 +397,51 @@ async function cargarUrlsPdb() {
     console.log("  Lista de URLs de phishing no disponible");
   }
   return urlsPdbCache;
+}
+const RANGO_SOLO_MANUAL = Number((CFG.sitiosMuyVisitados || {}).soloManualHastaRango) || 1e5;
+let visitadosCache = null;
+async function cargarVisitados() {
+  if (visitadosCache !== null) return visitadosCache;
+  visitadosCache = false;
+  try {
+    const r = await fetch("https://raw.githubusercontent.com/zakird/crux-top-lists/main/data/global/current.csv.gz", { redirect: "error", signal: AbortSignal.timeout(12e4) });
+    if (!r.ok) throw new Error("sin respuesta");
+    const texto = zlib.gunzipSync(Buffer.from(await r.arrayBuffer()), { maxOutputLength: 15e7 }).toString("utf8");
+    const mapa = new Map();
+    for (const l of texto.split("\n")) {
+      const m = /^https?:\/\/([^,\/:]+)[^,]*,(\d+)/.exec(l);
+      if (!m) continue;
+      const h = m[1].toLowerCase().replace(/^www\./, "");
+      const rango = Number(m[2]);
+      if (!mapa.has(h) || mapa.get(h) > rango) mapa.set(h, rango);
+    }
+    if (mapa.size >= 3e5) visitadosCache = mapa;
+  } catch (e) {
+    console.log("  Lista de sitios más visitados no disponible");
+  }
+  return visitadosCache;
+}
+async function rangoDeVisitas(domain) {
+  const mapa = await cargarVisitados();
+  if (!mapa) return { disponible: false, rango: null };
+  const cadena = esHostingCompartido(domain) ? [domain] : cadenaDeDominio(domain);
+  const candidatos = [domain.replace(/^www\./, ""), cadena[cadena.length - 1]].map((d) => mapa.get(d)).filter(Boolean);
+  return { disponible: true, rango: candidatos.length ? Math.min(...candidatos) : null };
+}
+function reglaDominio({ vt, urlscan, gsb, listas, visitas }) {
+  const R = Object.assign({ minMotoresAntivirus: 3, motoresParaConfirmarConUnaFuente: 5 }, CFG.dominio || {});
+  const motores = [];
+  if (vt && vt.disponible && vt.malicious >= R.minMotoresAntivirus) motores.push(`${vt.malicious} motores antivirus lo marcan`);
+  if (urlscan && urlscan.flagged) motores.push("un análisis en entorno aislado lo clasificó como malicioso");
+  if (gsb && gsb.flagged) motores.push("un servicio de navegación segura lo marca como peligroso");
+  const enListas = listas && !listas.permitido && !listas.dominicano ? listas.deAcuerdo : 0;
+  const fuerte = !!(vt && vt.disponible && vt.malicious >= R.motoresParaConfirmarConUnaFuente) || !!(gsb && gsb.flagged);
+  const rango = visitas && visitas.rango;
+  if (listas && listas.permitido) return { confirma: false, motores, freno: "figura en una lista de sitios reconocidos" };
+  if (rango && rango <= RANGO_SOLO_MANUAL) return { confirma: false, motores, freno: "es uno de los sitios más visitados del mundo" };
+  if (rango) return { confirma: motores.length >= 2, motores, freno: motores.length >= 2 ? null : "es un sitio muy visitado" };
+  const confirma = motores.length >= 2 || motores.length === 1 && (fuerte || enListas >= 1) || enListas >= (Number(LP.minListasDeAcuerdoSinMotores) || 2);
+  return { confirma, motores, freno: null };
 }
 function cadenaDeDominio(domain) {
   const p = domain.split("."), out = [];
@@ -586,28 +505,61 @@ function leerLista(nombreArchivo) {
   try {
     return fs.readFileSync(nombreArchivo, "utf8").split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("#"));
   } catch (e) {
-    return [];
+    if (e.code === "ENOENT") return [];
+    throw e;
   }
 }
 function asegurarCarpeta(nombreArchivo) {
   const dir = path.dirname(nombreArchivo);
   if (dir && dir !== ".") fs.mkdirSync(dir, { recursive: true });
 }
+function motivoParaRetirar(host, esUrl) {
+  if (!hostValido(host)) return "formato inválido";
+  if (dominioExcluidoPorPolitica(host)) return "excluido por política";
+  if (esDominioDeConfianza(host)) return "proveedor reconocido";
+  if (!esUrl && esHostSoloUrl(host)) return "plataforma compartida, solo se admite la URL exacta";
+  return null;
+}
+function depurar(dominios, urls) {
+  const retirados = [];
+  for (const d of [...dominios]) {
+    const motivo = motivoParaRetirar(d, false);
+    if (motivo) {
+      dominios.delete(d);
+      retirados.push({ host: d, motivo });
+    }
+  }
+  for (const u of [...urls]) {
+    let host = "";
+    try {
+      host = new URL(u).hostname.toLowerCase();
+    } catch (e) {
+      host = "";
+    }
+    const motivo = motivoParaRetirar(host, true);
+    if (motivo) {
+      urls.delete(u);
+      retirados.push({ url: u, motivo });
+    }
+  }
+  retirados.forEach((x) => console.log(`Se retira de las listas: ${x.host || x.url} (${x.motivo})`));
+  return retirados;
+}
 function regenerarListasDerivadas(dominios, urlsCompletas) {
   const invalidos = dominios.filter((d) => !dominioValido(d));
   if (invalidos.length) console.log(`Descartados por formato inválido (no se publican): ${invalidos.length}`);
   dominios = dominios.filter(dominioValido);
-  const plataformas = dominios.filter((d) => esHostingCompartido(d));
+  const plataformas = dominios.filter((d) => esHostSoloUrl(d));
   if (plataformas.length) console.log(`Excluidos por ser hosting compartido (solo URL exacta): ${plataformas.join(", ")}`);
-  dominios = dominios.filter((d) => !esHostingCompartido(d));
-  urlsCompletas = (urlsCompletas || []).filter((u) => urlValida(u));
+  dominios = dominios.filter((d) => !esHostSoloUrl(d) && !dominioExcluidoPorPolitica(d));
+  urlsCompletas = (urlsCompletas || []).filter((u) => urlValida(u) && !motivoParaRetirar(new URL(u).hostname.toLowerCase(), true));
   const sinProtegidos = dominios.filter((d) => !esDominioDeConfianza(d));
   const excluidos = dominios.filter((d) => esDominioDeConfianza(d));
   if (excluidos.length) {
     console.log(`Excluidos por ser dominios de confianza (no se publican): ${excluidos.join(", ")}`);
   }
   const ordenados = [...new Set(sinProtegidos)].sort();
-  const fecha = (/* @__PURE__ */ new Date()).toISOString();
+  const fecha = (new Date()).toISOString();
   asegurarCarpeta(CFG.archivos.blacklist);
   fs.writeFileSync(CFG.archivos.blacklist, ordenados.join("\n") + "\n");
   asegurarCarpeta(CFG.archivos.dnsRpz);
@@ -733,18 +685,41 @@ async function planificar() {
   let huboCambiosUrls = false;
   const acciones = [];
   const pendientesSupabase = [];
+  for (const u of [...urlsActuales]) {
+    let host;
+    try {
+      host = new URL(u).hostname.toLowerCase();
+    } catch (e) {
+      continue;
+    }
+    if (!esHostingCompartido(host) || esHostSoloUrl(host)) continue;
+    urlsActuales.delete(u);
+    huboCambiosUrls = true;
+    if (!dominioValido(host) || esDominioDeConfianza(host) || dominioExcluidoPorPolitica(host)) continue;
+    if (!setActual.has(host)) {
+      setActual.add(host);
+      huboCambios = true;
+      console.log(`Plataforma con subdominio propio: se bloquea ${host} completo (antes solo la URL).`);
+    }
+  }
+  for (const x of depurar(setActual, urlsActuales)) {
+    if (x.host) huboCambios = true;
+    else huboCambiosUrls = true;
+    pendientesSupabase.push([x.host ? `host=eq.${encodeURIComponent(x.host)}` : `full_url=eq.${encodeURIComponent(x.url)}`, { verdict: "safe", estado_confirmacion: "seguro" }]);
+  }
   const issues = await listaDeIssuesReportados();
   console.log(`Issues de reporte a procesar: ${issues.length}`);
   const estado = leerEstado();
   const estadoAntes = JSON.stringify(estado);
   const ahora = Date.now();
-  function saltarPorEstado(issue, domain) {
+  function saltarPorEstado(issue, domain, filtro) {
     const reg = estado[String(issue.number)];
     const motivo = motivoParaEsperar(reg, ahora);
     if (motivo === "reciente") return true;
     if (motivo === "vencido") return true;
     if (reg && ahora - (Date.parse(reg.primera || "") || ahora) > DIAS_MAX_REVISION * 864e5) {
       reg.vencido = true;
+      pendientesSupabase.push([filtro, { reportado_at: null }]);
       acciones.push({
         numero: issue.number,
         comentario: [
@@ -778,6 +753,7 @@ async function planificar() {
     }
     const proveedor = esDominioDeConfianza(domain);
     if (proveedor) {
+      pendientesSupabase.push([`host=eq.${encodeURIComponent(domain)}`, { verdict: "safe", estado_confirmacion: "seguro" }]);
       acciones.push({
         numero: issue.number,
         comentario: [
@@ -803,7 +779,7 @@ async function planificar() {
       continue;
     }
     const esIp = ipPublica(domain);
-    const soloUrl = esSoloUrl(issue.body) || !!esHostingCompartido(domain) || esIp;
+    const soloUrl = esHostSoloUrl(domain);
     const queEs = esIp ? "es una IP que puede alojar sitios legítimos" : "es una plataforma de hosting compartido";
     const urlBruta = extraerUrlCompleta(issue.body);
     const saneada = urlBruta ? sanearUrl(urlBruta) : null;
@@ -852,7 +828,7 @@ async function planificar() {
         });
         continue;
       }
-      if (saltarPorEstado(issue, domain)) continue;
+      if (saltarPorEstado(issue, domain, `full_url=eq.${encodeURIComponent(urlCompleta)}`)) continue;
       const primeraVezUrl = anotarVerificacion(issue, domain);
       console.log(`Verificando URL exacta ${urlCompleta} (${esIp ? "IP" : "hosting compartido"}: ${domain})…`);
       const [urlscan2, urlhaus, listasUrl, vtUrl, vtIp, gsb2] = await Promise.all([
@@ -911,35 +887,31 @@ async function planificar() {
       });
       continue;
     }
-    if (saltarPorEstado(issue, domain)) continue;
+    if (saltarPorEstado(issue, domain, `host=eq.${encodeURIComponent(domain)}`)) continue;
     const primeraVez = anotarVerificacion(issue, domain);
     console.log(`Verificando ${domain}…`);
-    const [vt, urlscan, listasDom, gsb] = await Promise.all([consultarVirusTotal(domain), consultarUrlscan(domain), consultarListasPublicas(domain, null), consultarGoogleSafeBrowsing(`http://${domain}/`)]);
-    console.log(`  Listas públicas: ${textoListas(listasDom)}${listasDom.dominicano ? " (dominio .do: no confirman por sí solas)" : ""}`);
-    let motoresDeAcuerdo = 0;
-    if (vt.disponible) {
-      console.log(`  Motores antivirus: ${vt.malicious}/${vt.total} lo marcan malicioso`);
-      if (vt.flagged) motoresDeAcuerdo++;
-    }
-    if (urlscan.disponible) {
-      console.log(`  Entorno aislado: ${urlscan.malicious ? "MALICIOSO" : "sin indicios"} (puntaje ${urlscan.score})`);
-      if (urlscan.flagged) motoresDeAcuerdo++;
-    }
-    if (gsb.disponible) {
-      console.log(`  Navegación segura: ${gsb.malicious ? "PELIGROSO" : "sin indicios"}`);
-      if (gsb.flagged) motoresDeAcuerdo++;
-    }
-    const porMotores = motoresDeAcuerdo >= CFG.minMotoresExternosDeAcuerdo && (vt.disponible || urlscan.disponible || gsb.disponible);
-    const minListas = Number(LP.minListasDeAcuerdoSinMotores) || 2;
-    const porListas = !listasDom.dominicano && !listasDom.permitido && listasDom.deAcuerdo >= minListas;
-    const seConfirma = porMotores || porListas;
+    const [vt, urlscan, listasDom, gsb, visitas] = await Promise.all([
+      consultarVirusTotal(domain),
+      consultarUrlscan(domain),
+      consultarListasPublicas(domain, null),
+      consultarGoogleSafeBrowsing(`http://${domain}/`),
+      rangoDeVisitas(domain)
+    ]);
+    console.log(`  Listas públicas: ${textoListas(listasDom)}`);
+    console.log(`  Motores antivirus: ${vt.disponible ? `${vt.malicious}/${vt.total} lo marcan malicioso` : "no disponible"}`);
+    console.log(`  Entorno aislado: ${urlscan.disponible ? urlscan.malicious ? "MALICIOSO" : "sin indicios" : "no disponible"}`);
+    console.log(`  Navegación segura: ${gsb.disponible ? gsb.malicious ? "PELIGROSO" : "sin indicios" : "no disponible"}`);
+    console.log(`  Visitas: ${visitas.disponible ? visitas.rango ? `entre los ${visitas.rango} más visitados` : "no figura" : "no disponible"}`);
+    const regla = reglaDominio({ vt, urlscan, gsb, listas: listasDom, visitas });
+    console.log(`  Regla de dominio: ${regla.motores.length} motor(es), ${listasDom.deAcuerdo} lista(s) → ${regla.confirma ? "confirma" : "pendiente"}`);
+    const seConfirma = regla.confirma;
     if (seConfirma) {
       setActual.add(domain);
       huboCambios = true;
       pendientesSupabase.push([`host=eq.${encodeURIComponent(domain)}`, { verdict: "malicious", estado_confirmacion: "confirmado" }]);
       acciones.push({
         numero: issue.number,
-        comentario: `✅ **Confirmado de forma independiente.** Se agrega \`${domain}\` a la blacklist pública, la zona DNS RPZ, la lista de Pi-hole y el alias de firewall.${porMotores ? "" : ` Lo confirmaron dos listas públicas independientes (${textoListas(listasDom)}).`}`,
+        comentario: `✅ **Confirmado de forma independiente.** Se agrega \`${domain}\` a la blacklist pública, la zona DNS RPZ, la lista de Pi-hole y el alias de firewall.\n\nMotivos: ${[...regla.motores, ...listasDom.deAcuerdo ? [`figura en: ${textoListas(listasDom)}`] : []].join("; ")}.`,
         actualizacion: { state: "closed", title: `✅ Confirmado: ${domain}`, labels: ["reporte-dominio", "confirmado"] }
       });
     } else if (primeraVez) {
@@ -947,6 +919,7 @@ async function planificar() {
         numero: issue.number,
         comentario: [
           "⏳ **No se confirma automáticamente todavía.** Las fuentes de verificación externas consultadas no alcanzaron el consenso mínimo para confirmarlo automáticamente.",
+          ...regla.freno ? ["", `Además, ${regla.freno}: solo se publica con aprobación manual o con más evidencia.`] : [],
           "",
           "Este reporte queda abierto para revisión manual. Si confirmas que es malicioso, agrega la etiqueta `confirmado` (o `aprobado-manual`) a este issue para publicarlo en la próxima ejecución, sin depender de las fuentes externas.",
           "",
@@ -964,7 +937,7 @@ async function planificar() {
     const urlBruta = extraerUrlCompleta(issue.body);
     const saneada = urlBruta ? sanearUrl(urlBruta) : null;
     const urlFP = saneada && urlValida(saneada.url, domain) ? saneada.url : null;
-    const esUrlExacta = (esSoloUrl(issue.body) || !!esHostingCompartido(domain) || ipPublica(domain)) && !!urlFP;
+    const esUrlExacta = (esHostSoloUrl(domain) || esSoloUrl(issue.body) && urlsActuales.has(urlFP)) && !!urlFP;
     const id = esUrlExacta ? urlFP : domain;
     const enLaLista = esUrlExacta ? urlsActuales.has(urlFP) : setActual.has(domain);
     if (!enLaLista) {
@@ -1012,10 +985,12 @@ async function planificar() {
       }
       const disponibles = resultados.filter((r) => r && r.disponible);
       const siguen = disponibles.filter((r) => r.flagged);
-      if (disponibles.length && !siguen.length) {
+      const suficiente = disponibles.length >= 2 || !!(resultados[0] && resultados[0].disponible && !resultados[0].sinAnalisis);
+      if (!siguen.length && !suficiente) continue;
+      if (!siguen.length) {
         quitar = true;
         motivo = `🔎 **Verificado de nuevo.** Las ${disponibles.length} fuente(s) externa(s) consultada(s) ya no lo marcan como malicioso.`;
-      } else if (disponibles.length) {
+      } else {
         acciones.push({
           numero: issue.number,
           comentario: [
@@ -1026,7 +1001,7 @@ async function planificar() {
           actualizacion: { title: `⏳ Pendiente de revisión: ${domain}`, labels: ["falso-positivo", "revision-manual"] }
         });
         continue;
-      } else continue;
+      }
     }
     if (esUrlExacta) {
       urlsActuales.delete(urlFP);
@@ -1085,11 +1060,14 @@ async function aplicarPlan() {
 async function resincronizar() {
   const dominios = leerLista(CFG.archivos.blacklist);
   const urls = CFG.archivos.blacklistUrls ? leerLista(CFG.archivos.blacklistUrls) : [];
-  regenerarListasDerivadas(dominios, urls);
+  const setDominios = new Set(dominios.map((d) => d.toLowerCase())), setUrls = new Set(urls);
+  depurar(setDominios, setUrls);
+  regenerarListasDerivadas([...setDominios], [...setUrls]);
   console.log(`Listas regeneradas a partir de ${dominios.length} dominio(s) y ${urls.length} URL(s) ya existentes.`);
 }
 const modo = process.argv[2] || "todo";
-(async () => {
+if (require.main !== module) module.exports = { reglaDominio, reglaSoloUrl, depurar, motivoParaRetirar, claveUrl, mismoSitio, sinFuentes, extraerDominio, extraerUrlCompleta };
+else (async () => {
   try {
     if (modo === "planificar") await planificar();
     else if (modo === "aplicar") await aplicarPlan();
