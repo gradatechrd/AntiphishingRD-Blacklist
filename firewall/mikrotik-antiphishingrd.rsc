@@ -1,4 +1,4 @@
-# Script RouterOS. Generado por AntiPhishingRD (2026-12-19T19:38:05.662Z).
+# Script RouterOS. Generado por AntiPhishingRD (2026-12-21T02:11:21.134Z).
 # Importar con: /import file-name=mikrotik-antiphishingrd.rsc
 /ip dns static
 add name=02teste.cc type=A address=0.0.0.0 comment="AntiPhishingRD"
@@ -10,6 +10,7 @@ add name=accurateonlinelogin.top type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=activar588.royalwebhosting.net type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=adps.pro type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=allegro.912376h745.forum type=A address=0.0.0.0 comment="AntiPhishingRD"
+add name=allegro.kategoria-43556.cfd type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=allegrolokalnie.nr-327439sm32.lol type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=allegrolokalnie.pl74646.top type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=alphapicaficagency.com type=A address=0.0.0.0 comment="AntiPhishingRD"

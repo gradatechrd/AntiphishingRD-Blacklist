@@ -1,4 +1,4 @@
-# ACL dstdomain para Squid. Generado por AntiPhishingRD (2026-12-19T19:38:05.662Z).
+# ACL dstdomain para Squid. Generado por AntiPhishingRD (2026-12-21T02:11:21.134Z).
 # En squid.conf: acl antiphishingrd dstdomain "/ruta/a/este/archivo"
 #                http_access deny antiphishingrd
 .02teste.cc
@@ -10,6 +10,7 @@
 .activar588.royalwebhosting.net
 .adps.pro
 .allegro.912376h745.forum
+.allegro.kategoria-43556.cfd
 .allegrolokalnie.nr-327439sm32.lol
 .allegrolokalnie.pl74646.top
 .alphapicaficagency.com

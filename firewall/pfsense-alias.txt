@@ -1,5 +1,5 @@
 # Feed de dominios bloqueados para pfSense (pfBlockerNG DNSBL) y OPNsense
-# (bloqueador de dominios de Unbound). Generado por AntiPhishingRD (2026-12-19T19:38:05.662Z).
+# (bloqueador de dominios de Unbound). Generado por AntiPhishingRD (2026-12-21T02:11:21.134Z).
 02teste.cc
 0rder-ver1f2345.com
 1profitdeal.com
@@ -9,6 +9,7 @@ accurateonlinelogin.top
 activar588.royalwebhosting.net
 adps.pro
 allegro.912376h745.forum
+allegro.kategoria-43556.cfd
 allegrolokalnie.nr-327439sm32.lol
 allegrolokalnie.pl74646.top
 alphapicaficagency.com
