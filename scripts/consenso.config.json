@@ -1,5 +1,4 @@
 {
-  "_comentario": "Mantén estos valores iguales a la sección 'consensus' de config.js del sitio. Se usan en el workflow de GitHub Actions para decidir si un dominio reportado se confirma y se publica automáticamente.",
   "minMotoresExternosDeAcuerdo": 1,
   "horasCooldownRevision": 4,
   "diasParaDescartarSinConfirmar": 7,
@@ -7,7 +6,9 @@
     "minMotoresMaliciosos": 3
   },
   "urlscan": {
-    "verdictosQueCuentanComoMalicioso": ["malicious"]
+    "verdictosQueCuentanComoMalicioso": [
+      "malicious"
+    ]
   },
   "archivos": {
     "blacklist": "blacklist.txt",
@@ -21,5 +22,15 @@
     "squid": "firewall/squid-antiphishingrd.acl",
     "blacklistUrls": "urls-exactas.txt"
   },
-  "dominioZonaRpz": "rpz.antiphishingrd.local"
+  "dominioZonaRpz": "rpz.antiphishingrd.local",
+  "listasPublicas": {
+    "habilitadas": true,
+    "apiPhishDestroy": true,
+    "minListasDeAcuerdoSinMotores": 2
+  },
+  "soloUrl": {
+    "minVotos": 2,
+    "vtUrlMinMotores": 3,
+    "vtIpMinMotores": 5
+  }
 }
