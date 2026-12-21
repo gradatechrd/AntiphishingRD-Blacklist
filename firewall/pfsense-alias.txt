@@ -1,5 +1,5 @@
 # Feed de dominios bloqueados para pfSense (pfBlockerNG DNSBL) y OPNsense
-# (bloqueador de dominios de Unbound). Generado por AntiPhishingRD (2026-12-21T19:30:46.905Z).
+# (bloqueador de dominios de Unbound). Generado por AntiPhishingRD (2026-12-21T20:39:51.444Z).
 02teste.cc
 0rder-ver1f2345.com
 1profitdeal.com
@@ -19,7 +19,6 @@ api.cdn22.net
 app.cliente30horas.pro
 areyouready.co.za
 attach.66rpg.com
-attach.mail.daum.net
 banrsserrvsasresumined.royalwebhosting.net
 beseest.com
 boutique-dofus.fr
@@ -63,14 +62,12 @@ multass.top
 nextside.cfd
 ob.youstarsbuilding.com
 office365.internal-alerts.com
-ossapp.suning.com
 pay.aqiu6.com
 pdf-editore.com
 pdfmun.software
 plkupteraz643287467123.forum
 post-info-swiss.com
 prepstarcenter.com
-qqwwaa.tos-cn-hongkong.volces.com
 quietsurfwi.help
 rdm.91yunma.cn
 ryo.gamer.free
@@ -82,9 +79,7 @@ software-gateway.click
 superats.top
 teams-cloud.live
 users.atw.hu
-vgd.vg
 vizyonuniversitesi.web.tr
-vk.ru
 vmi3723446.contaboserver.net
 vrdccbank.com
 waveplus.mediabyte.be
@@ -95,7 +90,6 @@ www.geway.ru
 www.okhan.net
 www.regetauschmehrenz.com
 www.silver-hubdachwohnwagen.de
-www2.0zz0.com
 xeno.lat
 xshop.com.tr
 zycdjz.com

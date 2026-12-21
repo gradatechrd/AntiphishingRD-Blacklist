@@ -1,7 +1,7 @@
 $TTL 300
-@ SOA localhost. admin.localhost. (1797881446 3600 600 86400 300)
+@ SOA localhost. admin.localhost. (1797885591 3600 600 86400 300)
   NS  localhost.
-; Zona RPZ generada automaticamente por AntiPhishingRD (2026-12-21T19:30:46.905Z). No editar a mano.
+; Zona RPZ generada automaticamente por AntiPhishingRD (2026-12-21T20:39:51.444Z). No editar a mano.
 02teste.cc CNAME .
 0rder-ver1f2345.com CNAME .
 1profitdeal.com CNAME .
@@ -21,7 +21,6 @@ api.cdn22.net CNAME .
 app.cliente30horas.pro CNAME .
 areyouready.co.za CNAME .
 attach.66rpg.com CNAME .
-attach.mail.daum.net CNAME .
 banrsserrvsasresumined.royalwebhosting.net CNAME .
 beseest.com CNAME .
 boutique-dofus.fr CNAME .
@@ -65,14 +64,12 @@ multass.top CNAME .
 nextside.cfd CNAME .
 ob.youstarsbuilding.com CNAME .
 office365.internal-alerts.com CNAME .
-ossapp.suning.com CNAME .
 pay.aqiu6.com CNAME .
 pdf-editore.com CNAME .
 pdfmun.software CNAME .
 plkupteraz643287467123.forum CNAME .
 post-info-swiss.com CNAME .
 prepstarcenter.com CNAME .
-qqwwaa.tos-cn-hongkong.volces.com CNAME .
 quietsurfwi.help CNAME .
 rdm.91yunma.cn CNAME .
 ryo.gamer.free CNAME .
@@ -84,9 +81,7 @@ software-gateway.click CNAME .
 superats.top CNAME .
 teams-cloud.live CNAME .
 users.atw.hu CNAME .
-vgd.vg CNAME .
 vizyonuniversitesi.web.tr CNAME .
-vk.ru CNAME .
 vmi3723446.contaboserver.net CNAME .
 vrdccbank.com CNAME .
 waveplus.mediabyte.be CNAME .
@@ -97,7 +92,6 @@ www.geway.ru CNAME .
 www.okhan.net CNAME .
 www.regetauschmehrenz.com CNAME .
 www.silver-hubdachwohnwagen.de CNAME .
-www2.0zz0.com CNAME .
 xeno.lat CNAME .
 xshop.com.tr CNAME .
 zycdjz.com CNAME .
