@@ -1,6 +1,6 @@
 "use strict";
 const MARCA = "[OCULTO]";
-const NOMBRES_EXACTOS = /* @__PURE__ */ new Set([
+const NOMBRES_EXACTOS = new Set([
   "code",
   "sid",
   "key",
@@ -152,7 +152,7 @@ function sanearUrl(entrada, profundidad = 0) {
     return null;
   }
   if (u.protocol !== "http:" && u.protocol !== "https:") return null;
-  const tipos = /* @__PURE__ */ new Set();
+  const tipos = new Set();
   if (u.username || u.password) {
     u.username = "";
     u.password = "";
