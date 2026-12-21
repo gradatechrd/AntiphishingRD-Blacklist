@@ -27,6 +27,7 @@ concurrency:
 
 jobs:
   verificar-y-publicar:
+    if: github.event_name != 'issues' || contains(github.event.issue.labels.*.name, 'reporte-dominio') || contains(github.event.issue.labels.*.name, 'falso-positivo')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -50,7 +51,7 @@ jobs:
       - name: Configurar Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: Verificar dominios, regenerar listas y publicar
         if: github.event.inputs.accion != 'resincronizar'
@@ -94,12 +95,14 @@ jobs:
           git config user.name "antiphishingrd-bot"
           git config user.email "antiphishingrd-bot@users.noreply.github.com"
 
+          PUBLICADO=0
           for i in 1 2 3 4 5; do
             node scripts/verificar-y-actualizar.js resincronizar
             git add -A
             git commit -m "chore: resincronizar listas derivadas [skip ci]" || echo "Nada que commitear"
             if git push; then
               echo "Resincronizado y publicado correctamente."
+              PUBLICADO=1
               break
             fi
             echo "Push rechazado, sincronizando con el remoto y reintentando…"
@@ -107,3 +110,8 @@ jobs:
             git reset --hard origin/main
             sleep 3
           done
+
+          if [ "$PUBLICADO" != "1" ]; then
+            echo "No se logró publicar tras varios intentos."
+            exit 1
+          fi
