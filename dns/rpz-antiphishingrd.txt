@@ -1,7 +1,7 @@
 $TTL 300
-@ SOA localhost. admin.localhost. (1797869872 3600 600 86400 300)
+@ SOA localhost. admin.localhost. (1797877877 3600 600 86400 300)
   NS  localhost.
-; Zona RPZ generada automaticamente por AntiPhishingRD (2026-12-21T16:17:52.695Z). No editar a mano.
+; Zona RPZ generada automaticamente por AntiPhishingRD (2026-12-21T18:31:17.444Z). No editar a mano.
 02teste.cc CNAME .
 0rder-ver1f2345.com CNAME .
 1profitdeal.com CNAME .
@@ -46,6 +46,7 @@ fransito.it.com CNAME .
 freeapphub.tech CNAME .
 frtraito.it.com CNAME .
 gestionycobranzas.com CNAME .
+girlsmacktalk.com CNAME .
 gitea.nightcord.st CNAME .
 globalsupportupdate.top CNAME .
 hasalltalent.com CNAME .

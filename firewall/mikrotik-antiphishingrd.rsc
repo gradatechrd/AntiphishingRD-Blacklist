@@ -1,4 +1,4 @@
-# Script RouterOS. Generado por AntiPhishingRD (2026-12-21T16:17:52.695Z).
+# Script RouterOS. Generado por AntiPhishingRD (2026-12-21T18:31:17.444Z).
 # Importar con: /import file-name=mikrotik-antiphishingrd.rsc
 /ip dns static
 add name=02teste.cc type=A address=0.0.0.0 comment="AntiPhishingRD"
@@ -45,6 +45,7 @@ add name=fransito.it.com type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=freeapphub.tech type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=frtraito.it.com type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=gestionycobranzas.com type=A address=0.0.0.0 comment="AntiPhishingRD"
+add name=girlsmacktalk.com type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=gitea.nightcord.st type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=globalsupportupdate.top type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=hasalltalent.com type=A address=0.0.0.0 comment="AntiPhishingRD"

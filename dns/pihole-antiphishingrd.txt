@@ -1,4 +1,4 @@
-# Lista Pi-hole (formato hosts). Generado por AntiPhishingRD (2026-12-21T16:17:52.695Z).
+# Lista Pi-hole (formato hosts). Generado por AntiPhishingRD (2026-12-21T18:31:17.444Z).
 0.0.0.0 02teste.cc
 0.0.0.0 0rder-ver1f2345.com
 0.0.0.0 1profitdeal.com
@@ -43,6 +43,7 @@
 0.0.0.0 freeapphub.tech
 0.0.0.0 frtraito.it.com
 0.0.0.0 gestionycobranzas.com
+0.0.0.0 girlsmacktalk.com
 0.0.0.0 gitea.nightcord.st
 0.0.0.0 globalsupportupdate.top
 0.0.0.0 hasalltalent.com

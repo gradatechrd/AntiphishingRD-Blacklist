@@ -1,5 +1,5 @@
 # Feed de dominios bloqueados para pfSense (pfBlockerNG DNSBL) y OPNsense
-# (bloqueador de dominios de Unbound). Generado por AntiPhishingRD (2026-12-21T16:17:52.695Z).
+# (bloqueador de dominios de Unbound). Generado por AntiPhishingRD (2026-12-21T18:31:17.444Z).
 02teste.cc
 0rder-ver1f2345.com
 1profitdeal.com
@@ -44,6 +44,7 @@ fransito.it.com
 freeapphub.tech
 frtraito.it.com
 gestionycobranzas.com
+girlsmacktalk.com
 gitea.nightcord.st
 globalsupportupdate.top
 hasalltalent.com
