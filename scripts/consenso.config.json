@@ -1,14 +1,8 @@
 {
-  "minMotoresExternosDeAcuerdo": 1,
   "horasCooldownRevision": 4,
   "diasParaDescartarSinConfirmar": 7,
   "virusTotal": {
     "minMotoresMaliciosos": 3
-  },
-  "urlscan": {
-    "verdictosQueCuentanComoMalicioso": [
-      "malicious"
-    ]
   },
   "archivos": {
     "blacklist": "blacklist.txt",
@@ -32,5 +26,12 @@
     "minVotos": 2,
     "vtUrlMinMotores": 3,
     "vtIpMinMotores": 5
+  },
+  "dominio": {
+    "minMotoresAntivirus": 3,
+    "motoresParaConfirmarConUnaFuente": 5
+  },
+  "sitiosMuyVisitados": {
+    "soloManualHastaRango": 100000
   }
 }
