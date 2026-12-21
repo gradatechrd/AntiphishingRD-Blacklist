@@ -1,4 +1,4 @@
-# Lista Pi-hole (formato hosts). Generado por AntiPhishingRD (2026-12-21T02:11:21.134Z).
+# Lista Pi-hole (formato hosts). Generado por AntiPhishingRD (2026-12-21T15:56:08.273Z).
 0.0.0.0 02teste.cc
 0.0.0.0 0rder-ver1f2345.com
 0.0.0.0 1profitdeal.com
@@ -44,14 +44,11 @@
 0.0.0.0 gestionycobranzas.com
 0.0.0.0 gitea.nightcord.st
 0.0.0.0 globalsupportupdate.top
-0.0.0.0 grcontestzackretsport.000webhostapp.com
 0.0.0.0 hasalltalent.com
-0.0.0.0 icy-lab-0431.guilherme-telecomunicacoes2024.workers.dev
 0.0.0.0 iloveboats.st
 0.0.0.0 instasocial.co
 0.0.0.0 killurself1337-cdn.doxbin.mom
 0.0.0.0 lahlou.docu462589.pro
-0.0.0.0 lively-fog-af49.pablosoftwareplus.workers.dev
 0.0.0.0 lokalna-oferrta19121.sbs
 0.0.0.0 loop-lumen.com
 0.0.0.0 loveher.dpdns.org
@@ -70,7 +67,6 @@
 0.0.0.0 plkupteraz643287467123.forum
 0.0.0.0 post-info-swiss.com
 0.0.0.0 prepstarcenter.com
-0.0.0.0 pub-d21b4190a47f45628c828456f23dd66e.r2.dev
 0.0.0.0 qqwwaa.tos-cn-hongkong.volces.com
 0.0.0.0 quietsurfwi.help
 0.0.0.0 rdm.91yunma.cn
@@ -78,13 +74,11 @@
 0.0.0.0 samiksha.com.sg
 0.0.0.0 scooter.cozyvistany.com
 0.0.0.0 sdufkghdfshds.cfd
-0.0.0.0 small-morning-8be0.fsocietyandtools.workers.dev
 0.0.0.0 societegeneral-securedaccount.fr
 0.0.0.0 software-gateway.click
 0.0.0.0 superats.top
 0.0.0.0 teams-cloud.live
 0.0.0.0 users.atw.hu
-0.0.0.0 validacioninternacional.z13.web.core.windows.net
 0.0.0.0 vgd.vg
 0.0.0.0 vizyonuniversitesi.web.tr
 0.0.0.0 vk.ru

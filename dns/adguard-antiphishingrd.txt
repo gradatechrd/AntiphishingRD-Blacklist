@@ -1,4 +1,4 @@
-! Lista AdGuard Home (sintaxis adblock). Generado por AntiPhishingRD (2026-12-21T02:11:21.134Z).
+! Lista AdGuard Home (sintaxis adblock). Generado por AntiPhishingRD (2026-12-21T15:56:08.273Z).
 ! Agregar en Filtros > Listas de bloqueo DNS > Agregar lista de bloqueo personalizada
 ||02teste.cc^
 ||0rder-ver1f2345.com^
@@ -45,14 +45,11 @@
 ||gestionycobranzas.com^
 ||gitea.nightcord.st^
 ||globalsupportupdate.top^
-||grcontestzackretsport.000webhostapp.com^
 ||hasalltalent.com^
-||icy-lab-0431.guilherme-telecomunicacoes2024.workers.dev^
 ||iloveboats.st^
 ||instasocial.co^
 ||killurself1337-cdn.doxbin.mom^
 ||lahlou.docu462589.pro^
-||lively-fog-af49.pablosoftwareplus.workers.dev^
 ||lokalna-oferrta19121.sbs^
 ||loop-lumen.com^
 ||loveher.dpdns.org^
@@ -71,7 +68,6 @@
 ||plkupteraz643287467123.forum^
 ||post-info-swiss.com^
 ||prepstarcenter.com^
-||pub-d21b4190a47f45628c828456f23dd66e.r2.dev^
 ||qqwwaa.tos-cn-hongkong.volces.com^
 ||quietsurfwi.help^
 ||rdm.91yunma.cn^
@@ -79,13 +75,11 @@
 ||samiksha.com.sg^
 ||scooter.cozyvistany.com^
 ||sdufkghdfshds.cfd^
-||small-morning-8be0.fsocietyandtools.workers.dev^
 ||societegeneral-securedaccount.fr^
 ||software-gateway.click^
 ||superats.top^
 ||teams-cloud.live^
 ||users.atw.hu^
-||validacioninternacional.z13.web.core.windows.net^
 ||vgd.vg^
 ||vizyonuniversitesi.web.tr^
 ||vk.ru^

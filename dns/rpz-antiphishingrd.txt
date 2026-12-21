@@ -1,7 +1,7 @@
 $TTL 300
-@ SOA localhost. admin.localhost. (1797819081 3600 600 86400 300)
+@ SOA localhost. admin.localhost. (1797868568 3600 600 86400 300)
   NS  localhost.
-; Zona RPZ generada automaticamente por AntiPhishingRD (2026-12-21T02:11:21.134Z). No editar a mano.
+; Zona RPZ generada automaticamente por AntiPhishingRD (2026-12-21T15:56:08.273Z). No editar a mano.
 02teste.cc CNAME .
 0rder-ver1f2345.com CNAME .
 1profitdeal.com CNAME .
@@ -47,14 +47,11 @@ frtraito.it.com CNAME .
 gestionycobranzas.com CNAME .
 gitea.nightcord.st CNAME .
 globalsupportupdate.top CNAME .
-grcontestzackretsport.000webhostapp.com CNAME .
 hasalltalent.com CNAME .
-icy-lab-0431.guilherme-telecomunicacoes2024.workers.dev CNAME .
 iloveboats.st CNAME .
 instasocial.co CNAME .
 killurself1337-cdn.doxbin.mom CNAME .
 lahlou.docu462589.pro CNAME .
-lively-fog-af49.pablosoftwareplus.workers.dev CNAME .
 lokalna-oferrta19121.sbs CNAME .
 loop-lumen.com CNAME .
 loveher.dpdns.org CNAME .
@@ -73,7 +70,6 @@ pdfmun.software CNAME .
 plkupteraz643287467123.forum CNAME .
 post-info-swiss.com CNAME .
 prepstarcenter.com CNAME .
-pub-d21b4190a47f45628c828456f23dd66e.r2.dev CNAME .
 qqwwaa.tos-cn-hongkong.volces.com CNAME .
 quietsurfwi.help CNAME .
 rdm.91yunma.cn CNAME .
@@ -81,13 +77,11 @@ ryo.gamer.free CNAME .
 samiksha.com.sg CNAME .
 scooter.cozyvistany.com CNAME .
 sdufkghdfshds.cfd CNAME .
-small-morning-8be0.fsocietyandtools.workers.dev CNAME .
 societegeneral-securedaccount.fr CNAME .
 software-gateway.click CNAME .
 superats.top CNAME .
 teams-cloud.live CNAME .
 users.atw.hu CNAME .
-validacioninternacional.z13.web.core.windows.net CNAME .
 vgd.vg CNAME .
 vizyonuniversitesi.web.tr CNAME .
 vk.ru CNAME .
