@@ -1,7 +1,7 @@
 $TTL 300
-@ SOA localhost. admin.localhost. (1797885591 3600 600 86400 300)
+@ SOA localhost. admin.localhost. (1797885983 3600 600 86400 300)
   NS  localhost.
-; Zona RPZ generada automaticamente por AntiPhishingRD (2026-12-21T20:39:51.444Z). No editar a mano.
+; Zona RPZ generada automaticamente por AntiPhishingRD (2026-12-21T20:46:23.040Z). No editar a mano.
 02teste.cc CNAME .
 0rder-ver1f2345.com CNAME .
 1profitdeal.com CNAME .
@@ -23,9 +23,11 @@ areyouready.co.za CNAME .
 attach.66rpg.com CNAME .
 banrsserrvsasresumined.royalwebhosting.net CNAME .
 beseest.com CNAME .
+bhd-aqui-acceso-2026.weebly.com CNAME .
 boutique-dofus.fr CNAME .
 brenmayasociados.com CNAME .
 buathaisushi.com CNAME .
+cancelar-debito-banreservas.wasmer.app CNAME .
 carlislefi.com CNAME .
 claro-do.top CNAME .
 clarooo.top CNAME .
@@ -39,6 +41,7 @@ downali.game.uc.cn CNAME .
 download.pocketbitcoindesktop.com CNAME .
 dropboxb3.duckdns.org CNAME .
 euob.youstarsbuilding.com CNAME .
+f110e593-4567-4db4-811b-4ffa866aa185-00-2hpprl0z5sooi.reed.replit.dev CNAME .
 fb1.verify-bluecheck.cfd CNAME .
 fbetlixgee.eu CNAME .
 fransito.it.com CNAME .
@@ -49,6 +52,7 @@ girlsmacktalk.com CNAME .
 gitea.nightcord.st CNAME .
 globalsupportupdate.top CNAME .
 hasalltalent.com CNAME .
+him-transsfer.vercel.app CNAME .
 iloveboats.st CNAME .
 instasocial.co CNAME .
 killurself1337-cdn.doxbin.mom CNAME .
@@ -61,9 +65,11 @@ lvdlm.buzz CNAME .
 mail.avicennaalliedhealthinstitute.org CNAME .
 mail.quietsurfwi.help CNAME .
 multass.top CNAME .
+new-click-app-99.surge.sh CNAME .
 nextside.cfd CNAME .
 ob.youstarsbuilding.com CNAME .
 office365.internal-alerts.com CNAME .
+page-instagram.vercel.app CNAME .
 pay.aqiu6.com CNAME .
 pdf-editore.com CNAME .
 pdfmun.software CNAME .
@@ -81,6 +87,7 @@ software-gateway.click CNAME .
 superats.top CNAME .
 teams-cloud.live CNAME .
 users.atw.hu CNAME .
+verifiedbadge-azex.vercel.app CNAME .
 vizyonuniversitesi.web.tr CNAME .
 vmi3723446.contaboserver.net CNAME .
 vrdccbank.com CNAME .
@@ -93,5 +100,6 @@ www.okhan.net CNAME .
 www.regetauschmehrenz.com CNAME .
 www.silver-hubdachwohnwagen.de CNAME .
 xeno.lat CNAME .
+xfintnew.weebly.com CNAME .
 xshop.com.tr CNAME .
 zycdjz.com CNAME .

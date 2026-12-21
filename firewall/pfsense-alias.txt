@@ -1,5 +1,5 @@
 # Feed de dominios bloqueados para pfSense (pfBlockerNG DNSBL) y OPNsense
-# (bloqueador de dominios de Unbound). Generado por AntiPhishingRD (2026-12-21T20:39:51.444Z).
+# (bloqueador de dominios de Unbound). Generado por AntiPhishingRD (2026-12-21T20:46:23.040Z).
 02teste.cc
 0rder-ver1f2345.com
 1profitdeal.com
@@ -21,9 +21,11 @@ areyouready.co.za
 attach.66rpg.com
 banrsserrvsasresumined.royalwebhosting.net
 beseest.com
+bhd-aqui-acceso-2026.weebly.com
 boutique-dofus.fr
 brenmayasociados.com
 buathaisushi.com
+cancelar-debito-banreservas.wasmer.app
 carlislefi.com
 claro-do.top
 clarooo.top
@@ -37,6 +39,7 @@ downali.game.uc.cn
 download.pocketbitcoindesktop.com
 dropboxb3.duckdns.org
 euob.youstarsbuilding.com
+f110e593-4567-4db4-811b-4ffa866aa185-00-2hpprl0z5sooi.reed.replit.dev
 fb1.verify-bluecheck.cfd
 fbetlixgee.eu
 fransito.it.com
@@ -47,6 +50,7 @@ girlsmacktalk.com
 gitea.nightcord.st
 globalsupportupdate.top
 hasalltalent.com
+him-transsfer.vercel.app
 iloveboats.st
 instasocial.co
 killurself1337-cdn.doxbin.mom
@@ -59,9 +63,11 @@ lvdlm.buzz
 mail.avicennaalliedhealthinstitute.org
 mail.quietsurfwi.help
 multass.top
+new-click-app-99.surge.sh
 nextside.cfd
 ob.youstarsbuilding.com
 office365.internal-alerts.com
+page-instagram.vercel.app
 pay.aqiu6.com
 pdf-editore.com
 pdfmun.software
@@ -79,6 +85,7 @@ software-gateway.click
 superats.top
 teams-cloud.live
 users.atw.hu
+verifiedbadge-azex.vercel.app
 vizyonuniversitesi.web.tr
 vmi3723446.contaboserver.net
 vrdccbank.com
@@ -91,5 +98,6 @@ www.okhan.net
 www.regetauschmehrenz.com
 www.silver-hubdachwohnwagen.de
 xeno.lat
+xfintnew.weebly.com
 xshop.com.tr
 zycdjz.com
