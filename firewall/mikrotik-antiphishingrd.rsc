@@ -1,4 +1,4 @@
-# Script RouterOS. Generado por AntiPhishingRD (2026-12-21T15:58:54.678Z).
+# Script RouterOS. Generado por AntiPhishingRD (2026-12-21T16:17:52.695Z).
 # Importar con: /import file-name=mikrotik-antiphishingrd.rsc
 /ip dns static
 add name=02teste.cc type=A address=0.0.0.0 comment="AntiPhishingRD"
@@ -34,6 +34,7 @@ add name=comerzbank-secure.com type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=cu.srijanajha.com.np type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=curlservice.com type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=d.14yaa.com type=A address=0.0.0.0 comment="AntiPhishingRD"
+add name=domain-botnet.servehttp.com type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=downali.game.uc.cn type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=download.pocketbitcoindesktop.com type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=dropboxb3.duckdns.org type=A address=0.0.0.0 comment="AntiPhishingRD"

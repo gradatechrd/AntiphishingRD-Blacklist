@@ -1,7 +1,7 @@
 $TTL 300
-@ SOA localhost. admin.localhost. (1797868734 3600 600 86400 300)
+@ SOA localhost. admin.localhost. (1797869872 3600 600 86400 300)
   NS  localhost.
-; Zona RPZ generada automaticamente por AntiPhishingRD (2026-12-21T15:58:54.678Z). No editar a mano.
+; Zona RPZ generada automaticamente por AntiPhishingRD (2026-12-21T16:17:52.695Z). No editar a mano.
 02teste.cc CNAME .
 0rder-ver1f2345.com CNAME .
 1profitdeal.com CNAME .
@@ -35,6 +35,7 @@ comerzbank-secure.com CNAME .
 cu.srijanajha.com.np CNAME .
 curlservice.com CNAME .
 d.14yaa.com CNAME .
+domain-botnet.servehttp.com CNAME .
 downali.game.uc.cn CNAME .
 download.pocketbitcoindesktop.com CNAME .
 dropboxb3.duckdns.org CNAME .
