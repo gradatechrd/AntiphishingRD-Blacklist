@@ -1,364 +1,683 @@
-const fs = require('fs');
-const path = require('path');
-
-const CFG = JSON.parse(fs.readFileSync(path.join(__dirname, 'consenso.config.json'), 'utf8'));
-
+const fs = require("fs");
+const path = require("path");
+const { sanearUrl, urlParaVisitar } = require("./privacidad");
+const CFG = JSON.parse(fs.readFileSync(path.join(__dirname, "consenso.config.json"), "utf8"));
 const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
-const [OWNER, REPO] = (process.env.GITHUB_REPOSITORY || '').split('/');
-const VT_KEY = process.env.VIRUSTOTAL_API_KEY || '';
-const URLSCAN_KEY = process.env.URLSCAN_API_KEY || '';
-const URLHAUS_KEY = process.env.URLHAUS_AUTH_KEY || '';
-const GSB_KEY = process.env.GOOGLE_SAFE_BROWSING_KEY || '';
-const SOLO_ISSUE = process.env.SOLO_ISSUE_NUMERO || '';
-
-const GH_API = 'https://api.github.com';
-
+const [OWNER, REPO] = (process.env.GITHUB_REPOSITORY || "").split("/");
+const VT_KEY = process.env.VIRUSTOTAL_API_KEY || "";
+const URLSCAN_KEY = process.env.URLSCAN_API_KEY || "";
+const URLHAUS_KEY = process.env.URLHAUS_AUTH_KEY || "";
+const GSB_KEY = process.env.GOOGLE_SAFE_BROWSING_KEY || "";
+const SOLO_ISSUE = /^[1-9]\d{0,8}$/.test(process.env.SOLO_ISSUE_NUMERO || "") ? process.env.SOLO_ISSUE_NUMERO : "";
+const GH_API = "https://api.github.com";
 const TRUSTED_DOMAINS = [
-  'google.com', 'youtube.com', 'gmail.com', 'googleapis.com', 'gstatic.com',
-  'microsoft.com', 'office.com', 'live.com', 'outlook.com', 'sharepoint.com', 'onedrive.com', 'azure.com',
-  'apple.com', 'icloud.com',
-  'facebook.com', 'instagram.com', 'whatsapp.com', 'meta.com',
-  'amazon.com',
-  'cloudflare.com', 'godaddy.com', 'digitalocean.com',
-  'dropbox.com', 'box.com', 'slack.com', 'zoom.us', 'webex.com', 'notion.so', 'trello.com', 'asana.com', 'monday.com', 'atlassian.com',
-  'github.com', 'gitlab.com', 'bitbucket.org',
-  'salesforce.com', 'linkedin.com', 'adobe.com', 'docusign.com', 'paypal.com', 'stripe.com'
+  "google.com",
+  "youtube.com",
+  "gmail.com",
+  "googleapis.com",
+  "gstatic.com",
+  "microsoft.com",
+  "office.com",
+  "live.com",
+  "outlook.com",
+  "sharepoint.com",
+  "onedrive.com",
+  "azure.com",
+  "apple.com",
+  "icloud.com",
+  "facebook.com",
+  "instagram.com",
+  "whatsapp.com",
+  "meta.com",
+  "amazon.com",
+  "cloudflare.com",
+  "godaddy.com",
+  "digitalocean.com",
+  "dropbox.com",
+  "box.com",
+  "slack.com",
+  "zoom.us",
+  "webex.com",
+  "notion.so",
+  "trello.com",
+  "asana.com",
+  "monday.com",
+  "atlassian.com",
+  "github.com",
+  "gitlab.com",
+  "bitbucket.org",
+  "salesforce.com",
+  "linkedin.com",
+  "adobe.com",
+  "docusign.com",
+  "paypal.com",
+  "stripe.com",
+  "gob.do",
+  "gov.do",
+  "mil.do",
+  "edu.do",
+  "bhd.com.do",
+  "bhdleon.com.do",
+  "popularenlinea.com",
+  "bpd.com.do",
+  "banreservas.com",
+  "banreservas.com.do",
+  "scotiabank.com.do",
+  "apap.com.do",
+  "claro.com.do",
+  "altice.com.do",
+  "edesur.com.do",
+  "edenorte.com.do"
 ];
-function esDominioDeConfianza(domain){
-  return TRUSTED_DOMAINS.find(d => domain === d || domain.endsWith('.' + d)) || null;
+function esDominioDeConfianza(domain) {
+  if (esHostingCompartido(domain)) return null;
+  return TRUSTED_DOMAINS.find((d) => domain === d || domain.endsWith("." + d)) || null;
 }
-
-function dominioExcluidoPorPolitica(domain){
-  if(/\.do$/i.test(domain)) return 'un dominio .do (República Dominicana)';
-  if(/\.gov$/i.test(domain)) return 'un dominio gubernamental (.gov)';
-  if(/\.(gob|gov)\.[a-z]{2,}$/i.test(domain)) return 'un dominio gubernamental';
+function dominioExcluidoPorPolitica(domain) {
+  if (/\.do$/i.test(domain)) return "un dominio .do (República Dominicana)";
+  if (/\.gov$/i.test(domain)) return "un dominio gubernamental (.gov)";
+  if (/\.(gob|gov)\.[a-z]{2,}$/i.test(domain)) return "un dominio gubernamental";
   return null;
 }
-
 const SHARED_HOSTING_DOMAINS = [
-  'cloudinary.com', 'imgur.com', 'ibb.co', 'postimg.cc',
-  'discord.com', 'discordapp.com', 'cdn.discordapp.com', 'media.discordapp.net',
-  'telegra.ph', 'pastebin.com',
-  'github.io', 'githubusercontent.com',
-  'amazonaws.com', 'azurewebsites.net', 'herokuapp.com', 'netlify.app', 'vercel.app', 'firebaseapp.com', 'web.app',
-  'blogspot.com', 'weebly.com', 'wixsite.com', 'glitch.me', 'repl.co', 'replit.dev', 'replit.app', 'pages.dev', 'surge.sh',
-  'ngrok.io', 'ngrok-free.app', 'ngrok.app',
-  'dropboxusercontent.com', 'googleusercontent.com'
+  "cloudinary.com",
+  "imgur.com",
+  "ibb.co",
+  "postimg.cc",
+  "discord.com",
+  "discordapp.com",
+  "cdn.discordapp.com",
+  "media.discordapp.net",
+  "telegra.ph",
+  "pastebin.com",
+  "github.io",
+  "githubusercontent.com",
+  "amazonaws.com",
+  "azurewebsites.net",
+  "herokuapp.com",
+  "netlify.app",
+  "vercel.app",
+  "firebaseapp.com",
+  "web.app",
+  "blogspot.com",
+  "weebly.com",
+  "wixsite.com",
+  "glitch.me",
+  "repl.co",
+  "replit.dev",
+  "replit.app",
+  "pages.dev",
+  "surge.sh",
+  "ngrok.io",
+  "ngrok-free.app",
+  "ngrok.app",
+  "dropboxusercontent.com",
+  "googleusercontent.com",
+  "sites.google.com",
+  "forms.gle",
+  "docs.google.com",
+  "wasmer.app",
+  "onrender.com",
+  "fly.dev",
+  "railway.app",
+  "workers.dev",
+  "r2.dev",
+  "deno.dev",
+  "appspot.com",
+  "webflow.io",
+  "framer.app",
+  "framer.website",
+  "lovable.app",
+  "canva.site",
+  "godaddysites.com",
+  "square.site",
+  "carrd.co",
+  "000webhostapp.com",
+  "drive.google.com",
+  "script.google.com",
+  "storage.googleapis.com",
+  "firebasestorage.googleapis.com",
+  "gist.github.com",
+  "gitlab.io",
+  "bitbucket.io",
+  "sharepoint.com",
+  "1drv.ms",
+  "onedrive.live.com",
+  "blob.core.windows.net",
+  "web.core.windows.net",
+  "notion.site",
+  "wordpress.com",
+  "ipfs.io",
+  "dweb.link",
+  "translate.goog"
 ];
-function esHostingCompartido(domain){
-  return SHARED_HOSTING_DOMAINS.find(d => domain === d || domain.endsWith('.' + d)) || null;
+function esHostingCompartido(domain) {
+  return SHARED_HOSTING_DOMAINS.find((d) => domain === d || domain.endsWith("." + d)) || null;
 }
-
-const SUPABASE_URL = process.env.SUPABASE_URL || '';
-const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
-
-async function sincronizarSupabase(filtroQuery, cambios){
-  if(!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) return;
-  try{
+const REGEX_DOMINIO = /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+(xn--[a-z0-9-]{1,59}|[a-z]{2,63})$/;
+function dominioValido(d) {
+  return typeof d === "string" && REGEX_DOMINIO.test(d);
+}
+const REGEX_IPV4 = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
+const RANGOS_NO_PUBLICOS = [
+  ["0.0.0.0", 8],
+  ["10.0.0.0", 8],
+  ["100.64.0.0", 10],
+  ["127.0.0.0", 8],
+  ["169.254.0.0", 16],
+  ["172.16.0.0", 12],
+  ["192.0.0.0", 24],
+  ["192.0.2.0", 24],
+  ["192.168.0.0", 16],
+  ["198.18.0.0", 15],
+  ["198.51.100.0", 24],
+  ["203.0.113.0", 24],
+  ["224.0.0.0", 4],
+  ["240.0.0.0", 4]
+];
+const ipANumero = (ip) => ip.split(".").reduce((a, o) => a * 256 + Number(o), 0);
+function ipPublica(ip) {
+  if (typeof ip !== "string" || !REGEX_IPV4.test(ip)) return false;
+  const n = ipANumero(ip);
+  return !RANGOS_NO_PUBLICOS.some(([base, bits]) => Math.floor(n / 2 ** (32 - bits)) === Math.floor(ipANumero(base) / 2 ** (32 - bits)));
+}
+function hostValido(h) {
+  return dominioValido(h) || ipPublica(h);
+}
+function urlValida(u, dominioEsperado) {
+  if (typeof u !== "string" || u.length > 2048 || /[\s"'`<>\\;]/.test(u)) return false;
+  try {
+    const x = new URL(u);
+    if (!["http:", "https:"].includes(x.protocol)) return false;
+    const h = x.hostname.toLowerCase().replace(/\.$/, "");
+    return hostValido(h) && (!dominioEsperado || h === dominioEsperado);
+  } catch (e) {
+    return false;
+  }
+}
+const SUPABASE_URL = process.env.SUPABASE_URL || "";
+const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+async function sincronizarSupabase(filtroQuery, cambios) {
+  if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) return;
+  try {
     const r = await fetch(`${SUPABASE_URL}/rest/v1/reports?${filtroQuery}`, {
-      method: 'PATCH',
+      method: "PATCH",
       headers: {
-        'apikey': SUPABASE_SERVICE_ROLE_KEY,
-        'Authorization': `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
-        'Content-Type': 'application/json',
-        'Prefer': 'return=minimal'
+        "apikey": SUPABASE_SERVICE_ROLE_KEY,
+        ...SUPABASE_SERVICE_ROLE_KEY.startsWith("sb_") ? {} : { "Authorization": `Bearer ${SUPABASE_SERVICE_ROLE_KEY}` },
+        "Content-Type": "application/json",
+        "Prefer": "return=minimal"
       },
       body: JSON.stringify(cambios)
     });
-    if(!r.ok) console.error(`Supabase respondió ${r.status} al sincronizar (${filtroQuery})`);
-  }catch(e){
+    if (!r.ok) console.error(`Supabase respondió ${r.status} al sincronizar (${filtroQuery})`);
+  } catch (e) {
     console.error(`No se pudo sincronizar con Supabase (${filtroQuery}):`, e.message);
   }
 }
-
-function ghHeaders(){
+function ghHeaders() {
   return {
-    'Authorization': `Bearer ${GITHUB_TOKEN}`,
-    'Accept': 'application/vnd.github+json',
-    'X-GitHub-Api-Version': '2022-11-28'
+    "Authorization": `Bearer ${GITHUB_TOKEN}`,
+    "Accept": "application/vnd.github+json",
+    "X-GitHub-Api-Version": "2022-11-28"
   };
 }
-
-function tieneEtiqueta(issue, nombreEtiqueta){
-  return (issue.labels || []).some(l => (typeof l === 'string' ? l : l.name) === nombreEtiqueta);
-}
-
-async function listaDeIssuesReportados(){
-  if(SOLO_ISSUE){
-    const r = await fetch(`${GH_API}/repos/${OWNER}/${REPO}/issues/${SOLO_ISSUE}`, {headers: ghHeaders()});
-    if(!r.ok) return [];
+async function listaDeIssuesReportados() {
+  if (SOLO_ISSUE) {
+    const r = await fetch(`${GH_API}/repos/${OWNER}/${REPO}/issues/${SOLO_ISSUE}`, { headers: ghHeaders() });
+    if (!r.ok) return [];
     const issue = await r.json();
-    if(issue.state !== 'open' || !tieneEtiqueta(issue, 'reporte-dominio')) return [];
-    return [issue];
+    const etiquetas = (issue.labels || []).map((l) => typeof l === "string" ? l : l.name);
+    return issue.state === "open" && !issue.pull_request && etiquetas.includes("reporte-dominio") ? [issue] : [];
   }
-  const r = await fetch(`${GH_API}/repos/${OWNER}/${REPO}/issues?labels=reporte-dominio&state=open&per_page=50`, {headers: ghHeaders()});
-  if(!r.ok) return [];
-  return r.json();
+  const todos = [];
+  for (let page = 1; page <= 10; page++) {
+    const r = await fetch(`${GH_API}/repos/${OWNER}/${REPO}/issues?labels=reporte-dominio&state=open&per_page=100&page=${page}`, { headers: ghHeaders() });
+    if (!r.ok) break;
+    const lote = await r.json();
+    todos.push(...lote.filter((i) => !i.pull_request));
+    if (lote.length < 100) break;
+  }
+  return todos;
 }
-
-async function listaDeIssuesFalsosPositivos(){
-  if(SOLO_ISSUE){
-    const r = await fetch(`${GH_API}/repos/${OWNER}/${REPO}/issues/${SOLO_ISSUE}`, {headers: ghHeaders()});
-    if(!r.ok) return [];
+async function listaDeIssuesFalsosPositivos() {
+  if (SOLO_ISSUE) {
+    const r = await fetch(`${GH_API}/repos/${OWNER}/${REPO}/issues/${SOLO_ISSUE}`, { headers: ghHeaders() });
+    if (!r.ok) return [];
     const issue = await r.json();
-    if(issue.state !== 'open' || !tieneEtiqueta(issue, 'falso-positivo')) return [];
-    return [issue];
+    const etiquetas = (issue.labels || []).map((l) => typeof l === "string" ? l : l.name);
+    return issue.state === "open" && !issue.pull_request && etiquetas.includes("falso-positivo") ? [issue] : [];
   }
-  const r = await fetch(`${GH_API}/repos/${OWNER}/${REPO}/issues?labels=falso-positivo&state=open&per_page=50`, {headers: ghHeaders()});
-  if(!r.ok) return [];
-  return r.json();
+  const todos = [];
+  for (let page = 1; page <= 5; page++) {
+    const r = await fetch(`${GH_API}/repos/${OWNER}/${REPO}/issues?labels=falso-positivo&state=open&per_page=100&page=${page}`, { headers: ghHeaders() });
+    if (!r.ok) break;
+    const lote = await r.json();
+    todos.push(...lote.filter((i) => !i.pull_request));
+    if (lote.length < 100) break;
+  }
+  return todos;
 }
-
-async function comentarIssue(numero, cuerpo){
+function tieneEtiqueta(issue, nombre) {
+  return (issue.labels || []).some((l) => (typeof l === "string" ? l : l.name) === nombre);
+}
+const FUENTES = [
+  [/urlscan(\.io)? visitó la página en un entorno aislado/gi, "Un análisis en entorno aislado visitó la página"],
+  [/VirusTotal\s*\(([^)]{1,40})\)\s*:/gi, "Motores antivirus ($1):"],
+  [/VirusTotal\s*:/gi, "Motores antivirus:"],
+  [/URLhaus\s*:/gi, "Base de datos de malware:"],
+  [/Phishing[.\s-]?Database\s*:/gi, "Lista pública de phishing:"],
+  [/PhishDestroy\s*:/gi, "Lista curada de phishing:"],
+  [/urlscan(\.io)?/gi, "un análisis en entorno aislado"],
+  [/Google\s*Safe\s*Browsing\s*:/gi, "Navegación segura:"],
+  [/\b(VirusTotal|URLhaus|abuse\.ch|Phishing[.\s-]?Database|PhishDestroy|destroy\.tools|Google\s*Safe\s*Browsing|Safe\s*Browsing)\b/gi, "una fuente externa"]
+];
+function sinFuentes(texto) {
+  return FUENTES.reduce((t, [re, por]) => t.replace(re, por), String(texto == null ? "" : texto));
+}
+async function comentarIssue(numero, cuerpo) {
   await fetch(`${GH_API}/repos/${OWNER}/${REPO}/issues/${numero}/comments`, {
-    method:'POST', headers: ghHeaders(), body: JSON.stringify({body: cuerpo})
+    method: "POST",
+    headers: ghHeaders(),
+    body: JSON.stringify({ body: sinFuentes(cuerpo) })
   });
 }
-
-async function actualizarIssue(numero, cambios){
+async function actualizarIssue(numero, cambios) {
   await fetch(`${GH_API}/repos/${OWNER}/${REPO}/issues/${numero}`, {
-    method:'PATCH', headers: ghHeaders(), body: JSON.stringify(cambios)
+    method: "PATCH",
+    headers: ghHeaders(),
+    body: JSON.stringify(cambios)
   });
 }
-
-function extraerDominio(body){
-  const m = /Dominio:\s*([^\s]+)/i.exec(body || '');
-  if(!m) return null;
-  return m[1].trim().toLowerCase().replace(/[.,;]+$/,'');
+function extraerDominio(body) {
+  const m = /Dominio:\s*([^\s]+)/i.exec(body || "");
+  if (!m) return null;
+  const d = m[1].trim().toLowerCase().replace(/[.,;]+$/, "");
+  return hostValido(d) ? d : null;
 }
-
-function extraerUrlCompleta(body){
-  const m = /URL analizada:\s*([^\s]+)/i.exec(body || '');
-  return m ? m[1].trim() : null;
+function extraerUrlCompleta(body) {
+  const m = /URL analizada:\s*([^\s]+)/i.exec(body || "");
+  if (!m) return null;
+  const u = m[1].trim();
+  const d = extraerDominio(body);
+  return urlValida(u, d) ? u : null;
 }
-
-function esSoloUrl(body){
-  return /Alcance del bloqueo:\s*solo-url/i.test(body || '');
+function esSoloUrl(body) {
+  return /Alcance del bloqueo:\s*solo-url/i.test(body || "");
 }
-
-function tieneAprobacionManual(issue){
-  const nombres = (issue.labels || []).map(l => (typeof l === 'string' ? l : l.name));
-  return nombres.includes('aprobado-manual') || nombres.includes('confirmado');
+function tieneAprobacionManual(issue) {
+  const nombres = (issue.labels || []).map((l) => typeof l === "string" ? l : l.name);
+  return nombres.includes("aprobado-manual") || nombres.includes("confirmado");
 }
-
-const HORAS_COOLDOWN_REVISION = (CFG.horasCooldownRevision != null) ? CFG.horasCooldownRevision : 2;
-function debeEsperarCooldown(issue){
-  if(!tieneEtiqueta(issue, 'revision-manual')) return false;
-  const ultimaActualizacion = new Date(issue.updated_at).getTime();
-  if(Number.isNaN(ultimaActualizacion)) return false;
-  const horasTranscurridas = (Date.now() - ultimaActualizacion) / (1000 * 60 * 60);
-  return horasTranscurridas < HORAS_COOLDOWN_REVISION;
-}
-
-const DIAS_PARA_DESCARTAR = (CFG.diasParaDescartarSinConfirmar != null) ? CFG.diasParaDescartarSinConfirmar : 7;
-function llevaDemasiadoTiempoSinConfirmar(issue){
-  if(!tieneEtiqueta(issue, 'revision-manual')) return false;
-  if(tieneAprobacionManual(issue)) return false;
-  const creado = new Date(issue.created_at).getTime();
-  if(Number.isNaN(creado)) return false;
-  const diasTranscurridos = (Date.now() - creado) / (1000 * 60 * 60 * 24);
-  return diasTranscurridos >= DIAS_PARA_DESCARTAR;
-}
-
-async function consultarVirusTotal(domain){
-  if(!VT_KEY) return {disponible:false};
-  try{
+async function consultarVirusTotal(domain) {
+  if (!VT_KEY) return { disponible: false };
+  try {
     const r = await fetch(`https://www.virustotal.com/api/v3/domains/${encodeURIComponent(domain)}`, {
-      headers:{'x-apikey': VT_KEY}
+      headers: { "x-apikey": VT_KEY }
     });
-    if(!r.ok) return {disponible:false};
+    if (!r.ok) return { disponible: false };
     const data = await r.json();
-    const stats = (data.data && data.data.attributes && data.data.attributes.last_analysis_stats) || {};
+    const stats = data.data && data.data.attributes && data.data.attributes.last_analysis_stats || {};
     const malicious = stats.malicious || 0;
     const suspicious = stats.suspicious || 0;
-    const total = Object.values(stats).reduce((a,b) => a + (Number(b)||0), 0) || 1;
-    return {disponible:true, malicious, suspicious, total, flagged: malicious >= CFG.virusTotal.minMotoresMaliciosos};
-  }catch(e){ return {disponible:false}; }
+    const total = Object.values(stats).reduce((a, b) => a + (Number(b) || 0), 0) || 1;
+    return { disponible: true, malicious, suspicious, total, flagged: malicious >= CFG.virusTotal.minMotoresMaliciosos };
+  } catch (e) {
+    return { disponible: false };
+  }
 }
-
-async function buscarUrlscanExistente(domain){
-  try{
-    const headers = URLSCAN_KEY ? {'API-Key': URLSCAN_KEY} : {};
-    const r = await fetch(`https://urlscan.io/api/v1/search/?q=domain:${encodeURIComponent(domain)}&size=5`, {headers});
-    if(!r.ok) return null;
+async function consultarVtRuta(ruta) {
+  if (!VT_KEY) return { disponible: false };
+  try {
+    const r = await fetch(`https://www.virustotal.com/api/v3/${ruta}`, { headers: { "x-apikey": VT_KEY } });
+    if (r.status === 404) return { disponible: true, malicious: 0, suspicious: 0, total: 0, sinAnalisis: true };
+    if (!r.ok) return { disponible: false };
     const data = await r.json();
-    if(!data.results || !data.results.length) return null;
-    const conVeredicto = data.results.find(x => x.verdicts && typeof x.verdicts.overall !== 'undefined');
-    return conVeredicto || data.results[0];
-  }catch(e){ return null; }
+    const stats = data.data && data.data.attributes && data.data.attributes.last_analysis_stats || {};
+    return {
+      disponible: true,
+      malicious: Number(stats.malicious) || 0,
+      suspicious: Number(stats.suspicious) || 0,
+      total: Object.values(stats).reduce((a, b) => a + (Number(b) || 0), 0)
+    };
+  } catch (e) {
+    return { disponible: false };
+  }
 }
-
-async function enviarNuevoUrlscan(domain, urlCompleta){
-  if(!URLSCAN_KEY) return null;
-  try{
-    const submit = await fetch('https://urlscan.io/api/v1/scan/', {
-      method:'POST',
-      headers:{'API-Key': URLSCAN_KEY, 'Content-Type':'application/json'},
-      body: JSON.stringify({url: urlCompleta || `http://${domain}`, visibility:'unlisted'})
+const EXT_BINARIO = /\.(exe|scr|msi|apk|sh|bin|elf|mips|mipsel|mpsl|arm[4-7]?|x86(_64)?|i[3-6]86|m68k|ppc|sh4|spc|dll|ps1|vbs|hta|jar|bat|cmd|lnk|iso|img)$/i;
+function senalLocal(urlCompleta, esIp) {
+  try {
+    const u = new URL(urlCompleta);
+    if (EXT_BINARIO.test(u.pathname)) return "apunta a un archivo ejecutable o binario";
+    if (esIp && u.port && !["80", "443"].includes(u.port)) return `servidor por IP en el puerto ${u.port}`;
+  } catch (e) {
+  }
+  return null;
+}
+function reglaSoloUrl({ esIp, host, url, listasUrl, urlscan, urlhaus, vtUrl, vtIp, gsb }) {
+  const R = Object.assign({ minVotos: 2, vtUrlMinMotores: 3, vtIpMinMotores: 5 }, CFG.soloUrl || {});
+  const votos = [], apoyo = [];
+  if (listasUrl && listasUrl.urlExacta) votos.push("figura en una lista pública de URLs de phishing");
+  if (urlscan && urlscan.flagged) votos.push("un análisis en entorno aislado la clasificó como maliciosa");
+  if (urlhaus && urlhaus.flagged) votos.push("está registrada en una base de datos de distribución de malware");
+  if (vtUrl && vtUrl.disponible && vtUrl.malicious >= R.vtUrlMinMotores) votos.push(`${vtUrl.malicious} motores antivirus marcan la URL exacta`);
+  if (gsb && gsb.flagged) votos.push("un servicio de navegación segura la marca como peligrosa");
+  const local = url ? senalLocal(url, esIp) : null;
+  if (local) apoyo.push(local);
+  if (esIp && vtIp && vtIp.disponible && vtIp.malicious >= R.vtIpMinMotores) apoyo.push(`la IP tiene mala reputación (${vtIp.malicious} motores)`);
+  const dominicano = /\.do$/.test(host);
+  const confirma = votos.length >= R.minVotos || !dominicano && votos.length === 1 && apoyo.length >= 1;
+  return { confirma, votos, apoyo };
+}
+async function buscarUrlscanExistente(domain) {
+  try {
+    const headers = URLSCAN_KEY ? { "API-Key": URLSCAN_KEY } : {};
+    const r = await fetch(`https://urlscan.io/api/v1/search/?q=domain:${encodeURIComponent(domain)}&size=5`, { headers });
+    if (!r.ok) return null;
+    const data = await r.json();
+    if (!data.results || !data.results.length) return null;
+    const conVeredicto = data.results.find((x) => x.verdicts && typeof x.verdicts.overall !== "undefined");
+    return conVeredicto || data.results[0];
+  } catch (e) {
+    return null;
+  }
+}
+async function enviarNuevoUrlscan(domain, urlCompleta, visibilidad = process.env.URLSCAN_VISIBILIDAD === "unlisted" ? "unlisted" : "private") {
+  if (!URLSCAN_KEY) return null;
+  try {
+    const submit = await fetch("https://urlscan.io/api/v1/scan/", {
+      method: "POST",
+      headers: { "API-Key": URLSCAN_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ url: urlCompleta && urlParaVisitar(urlCompleta) || `http://${domain}`, visibility: visibilidad })
     });
-    if(!submit.ok) return null;
+    if (!submit.ok) {
+      if (visibilidad === "private" && submit.status !== 429 && process.env.URLSCAN_RESPALDO_NO_LISTADO !== "no") return enviarNuevoUrlscan(domain, urlCompleta, "unlisted");
+      return null;
+    }
     const { api } = await submit.json();
-    if(!api) return null;
-
-    for(let i=0;i<6;i++){
-      await new Promise(res => setTimeout(res, 8000));
-      const r = await fetch(api, {headers:{'API-Key': URLSCAN_KEY}});
-      if(r.ok) return r.json();
+    if (!api) return null;
+    for (let i = 0; i < 6; i++) {
+      await new Promise((res) => setTimeout(res, 8e3));
+      const r = await fetch(api, { headers: { "API-Key": URLSCAN_KEY } });
+      if (r.ok) return r.json();
     }
     return null;
-  }catch(e){ return null; }
+  } catch (e) {
+    return null;
+  }
 }
-
-async function consultarUrlscan(domain, urlCompleta){
-
+async function consultarUrlscan(domain, urlCompleta) {
   let resultado = urlCompleta ? null : await buscarUrlscanExistente(domain);
-  if(!resultado) resultado = await enviarNuevoUrlscan(domain, urlCompleta);
-  if(!resultado) return {disponible:false};
+  if (!resultado) resultado = await enviarNuevoUrlscan(domain, urlCompleta);
+  if (!resultado) return { disponible: false };
   const overall = resultado.verdicts && resultado.verdicts.overall;
-  if(!overall) return {disponible:false};
-  return {disponible:true, malicious: !!overall.malicious, score: overall.score || 0, flagged: !!overall.malicious};
+  if (!overall) return { disponible: false };
+  return { disponible: true, malicious: !!overall.malicious, score: overall.score || 0, flagged: !!overall.malicious };
 }
-
-async function consultarUrlhaus(urlCompleta){
-  if(!URLHAUS_KEY || !urlCompleta) return {disponible:false};
-  try{
-    const r = await fetch('https://urlhaus-api.abuse.ch/v1/url/', {
-      method:'POST',
-      headers:{'Auth-Key': URLHAUS_KEY, 'Content-Type':'application/x-www-form-urlencoded'},
+async function consultarUrlhaus(urlCompleta) {
+  if (!URLHAUS_KEY || !urlCompleta) return { disponible: false };
+  try {
+    const r = await fetch("https://urlhaus-api.abuse.ch/v1/url/", {
+      method: "POST",
+      headers: { "Auth-Key": URLHAUS_KEY, "Content-Type": "application/x-www-form-urlencoded" },
       body: `url=${encodeURIComponent(urlCompleta)}`
     });
-    if(!r.ok) return {disponible:false};
+    if (!r.ok) return { disponible: false };
     const data = await r.json();
-    if(data.query_status !== 'ok') return {disponible:true, malicious:false, flagged:false, encontrado:false};
-    const enLinea = data.url_status === 'online';
-    return {disponible:true, malicious:true, flagged:true, encontrado:true, enLinea, amenaza: data.threat || 'malware'};
-  }catch(e){ return {disponible:false}; }
+    if (data.query_status !== "ok") return { disponible: true, malicious: false, flagged: false, encontrado: false };
+    const enLinea = data.url_status === "online";
+    return { disponible: true, malicious: true, flagged: true, encontrado: true, enLinea, amenaza: data.threat || "malware" };
+  } catch (e) {
+    return { disponible: false };
+  }
 }
-
-async function consultarGoogleSafeBrowsing(urlCompleta){
-  if(!GSB_KEY || !urlCompleta) return {disponible:false};
-  try{
-    const r = await fetch(`https://safebrowsing.googleapis.com/v4/threatMatches:find?key=${GSB_KEY}`, {
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
+async function consultarGoogleSafeBrowsing(urlCompleta) {
+  if (!GSB_KEY || !urlCompleta) return { disponible: false };
+  try {
+    const r = await fetch("https://safebrowsing.googleapis.com/v4/threatMatches:find", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Goog-Api-Key": GSB_KEY },
       body: JSON.stringify({
-        client: {clientId: 'antiphishingrd', clientVersion: '1.0'},
+        client: { clientId: "antiphishingrd", clientVersion: "1.0" },
         threatInfo: {
-          threatTypes: ['MALWARE','SOCIAL_ENGINEERING','UNWANTED_SOFTWARE','POTENTIALLY_HARMFUL_APPLICATION'],
-          platformTypes: ['ANY_PLATFORM'],
-          threatEntryTypes: ['URL'],
-          threatEntries: [{url: urlCompleta}]
+          threatTypes: ["MALWARE", "SOCIAL_ENGINEERING", "UNWANTED_SOFTWARE", "POTENTIALLY_HARMFUL_APPLICATION"],
+          platformTypes: ["ANY_PLATFORM"],
+          threatEntryTypes: ["URL"],
+          threatEntries: [{ url: urlCompleta }]
         }
       })
     });
-    if(!r.ok) return {disponible:false};
+    if (!r.ok) return { disponible: false };
     const data = await r.json();
-    const matches = data.matches || [];
-    return {disponible:true, malicious: matches.length > 0, flagged: matches.length > 0, amenazas: matches.map(m => m.threatType)};
-  }catch(e){ return {disponible:false}; }
+    const matches = Array.isArray(data.matches) ? data.matches : [];
+    return { disponible: true, malicious: matches.length > 0, flagged: matches.length > 0, amenazas: matches.map((m) => String(m.threatType || "")).slice(0, 4) };
+  } catch (e) {
+    return { disponible: false };
+  }
 }
-
-function leerLista(nombreArchivo){
-  try{
-
-    return fs.readFileSync(nombreArchivo, 'utf8').split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#'));
-  }catch(e){ return []; }
+const LP = CFG.listasPublicas || {};
+const RAW_PDB = "https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/master/";
+const RAW_PD = "https://raw.githubusercontent.com/phishdestroy/destroylist/main/";
+const SLD_GENERICO = /^(com|net|org|gob|gov|edu|mil|web|art|sld|co|ac|or|ne|go|nom|info)\.[a-z]{2}$/;
+let listasCache = null;
+let urlsPdbCache = null;
+async function descargarTexto(url, maxBytes) {
+  const r = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(18e4) });
+  if (!r.ok) throw new Error(`HTTP ${r.status} en ${url}`);
+  const t = await r.text();
+  if (t.length > maxBytes) throw new Error(`demasiado grande: ${url}`);
+  return t;
 }
-
-function asegurarCarpeta(nombreArchivo){
+function conjuntoDeDominios(texto, minimo) {
+  const set = /* @__PURE__ */ new Set();
+  for (const l of texto.split("\n")) {
+    const d = l.trim().split(/\s+/).pop().toLowerCase().replace(/\.$/, "");
+    if (d && !d.startsWith("#") && dominioValido(d)) set.add(d);
+  }
+  if (set.size < minimo) throw new Error(`lista incompleta (${set.size} entradas)`);
+  return set;
+}
+function claveUrl(valor) {
+  try {
+    const u = new URL(String(valor).trim());
+    if (!["http:", "https:"].includes(u.protocol)) return null;
+    const h = u.hostname.toLowerCase().replace(/\.$/, "");
+    if (!dominioValido(h)) return null;
+    return `${h}${u.port ? ":" + u.port : ""}${u.pathname === "/" ? "" : u.pathname}${u.search}`;
+  } catch (e) {
+    return null;
+  }
+}
+async function cargarListas() {
+  if (listasCache) return listasCache;
+  listasCache = { pdb: null, pd: null, permitidos: /* @__PURE__ */ new Set() };
+  if (LP.habilitadas === false) return listasCache;
+  const intentar = async (nombre, fn) => {
+    try {
+      return await fn();
+    } catch (e) {
+      console.log(`  Lista ${nombre} no disponible`);
+      return null;
+    }
+  };
+  listasCache.pdb = await intentar("de phishing A", async () => conjuntoDeDominios(await descargarTexto(RAW_PDB + "phishing-domains-ACTIVE.txt", 1e8), 5e4));
+  listasCache.pd = await intentar("de phishing B", async () => conjuntoDeDominios(await descargarTexto(RAW_PD + "list.txt", 5e7), 2e4));
+  const permitidos = await intentar("de sitios permitidos", async () => JSON.parse(await descargarTexto(RAW_PD + "allow/allowlist.json", 1e7)));
+  if (Array.isArray(permitidos)) permitidos.forEach((x) => {
+    if (typeof x === "string") listasCache.permitidos.add(x.trim().toLowerCase());
+  });
+  return listasCache;
+}
+async function cargarUrlsPdb() {
+  if (urlsPdbCache !== null) return urlsPdbCache;
+  urlsPdbCache = false;
+  if (LP.habilitadas === false) return urlsPdbCache;
+  try {
+    const set = /* @__PURE__ */ new Set();
+    for (const l of (await descargarTexto(RAW_PDB + "phishing-links-ACTIVE.txt", 3e8)).split("\n")) {
+      const k = claveUrl(l);
+      if (k) set.add(k);
+    }
+    if (set.size >= 1e5) urlsPdbCache = set;
+  } catch (e) {
+    console.log("  Lista de URLs de phishing no disponible");
+  }
+  return urlsPdbCache;
+}
+function cadenaDeDominio(domain) {
+  const p = domain.split("."), out = [];
+  for (let i = 0; i < p.length - 1; i++) {
+    const d = p.slice(i).join(".");
+    if (i > 0 && (SLD_GENERICO.test(d) || SHARED_HOSTING_DOMAINS.includes(d))) break;
+    out.push(d);
+    if (SLD_GENERICO.test(p.slice(i + 1).join("."))) break;
+  }
+  return out;
+}
+async function consultarPhishDestroyApi(domain) {
+  if (LP.apiPhishDestroy === false) return null;
+  try {
+    const r = await fetch(`https://api.destroy.tools/v1/check?domain=${encodeURIComponent(domain)}`, { redirect: "error", signal: AbortSignal.timeout(1e4) });
+    if (!r.ok) return null;
+    const d = await r.json();
+    if (!d || typeof d !== "object") return null;
+    const listed = typeof d.listed_in === "string" ? d.listed_in : "";
+    return { amenaza: d.threat === true && (listed === "confirmed" || listed === "confirmed_and_community"), permitido: d.whitelisted === true };
+  } catch (e) {
+    return null;
+  }
+}
+async function consultarListasPublicas(domain, urlCompleta) {
+  const L = await cargarListas();
+  const dominicano = /\.do$/.test(domain);
+  if (ipPublica(domain)) {
+    const res2 = { dominicano: false, permitido: false, phishingdb: false, phishdestroy: false, urlExacta: false, deAcuerdo: 0 };
+    if (urlCompleta) {
+      const urls = await cargarUrlsPdb();
+      const k = claveUrl(urlCompleta);
+      res2.urlExacta = !!(urls && k && urls.has(k));
+    }
+    return res2;
+  }
+  const permitido = L.permitidos.has(domain);
+  const cadena = esHostingCompartido(domain) ? [domain] : cadenaDeDominio(domain);
+  const api = permitido ? null : await consultarPhishDestroyApi(domain);
+  const res = { dominicano, permitido: permitido || !!(api && api.permitido), phishingdb: false, phishdestroy: false, urlExacta: false };
+  if (!res.permitido) {
+    res.phishingdb = !!(L.pdb && cadena.some((d) => L.pdb.has(d)));
+    res.phishdestroy = !!(L.pd && cadena.some((d) => L.pd.has(d)) || api && api.amenaza);
+  }
+  if (urlCompleta) {
+    const urls = await cargarUrlsPdb();
+    const k = claveUrl(urlCompleta);
+    res.urlExacta = !!(urls && k && urls.has(k));
+  }
+  res.deAcuerdo = (res.phishingdb ? 1 : 0) + (res.phishdestroy ? 1 : 0);
+  return res;
+}
+function textoListas(l) {
+  const n = [];
+  if (l.phishingdb) n.push("lista pública de dominios de phishing");
+  if (l.phishdestroy) n.push("lista curada de dominios de phishing");
+  if (l.urlExacta) n.push("lista pública de URLs de phishing (URL exacta)");
+  return n.length ? n.join(", ") : "ninguna";
+}
+function leerLista(nombreArchivo) {
+  try {
+    return fs.readFileSync(nombreArchivo, "utf8").split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("#"));
+  } catch (e) {
+    return [];
+  }
+}
+function asegurarCarpeta(nombreArchivo) {
   const dir = path.dirname(nombreArchivo);
-  if(dir && dir !== '.') fs.mkdirSync(dir, {recursive:true});
+  if (dir && dir !== ".") fs.mkdirSync(dir, { recursive: true });
 }
-
-function regenerarListasDerivadas(dominios, urlsCompletas){
-
-  const sinProtegidos = dominios.filter(d => !esDominioDeConfianza(d));
-  const excluidos = dominios.filter(d => esDominioDeConfianza(d));
-  if(excluidos.length){
-    console.log(`Excluidos por ser dominios de confianza (no se publican): ${excluidos.join(', ')}`);
+function regenerarListasDerivadas(dominios, urlsCompletas) {
+  const invalidos = dominios.filter((d) => !dominioValido(d));
+  if (invalidos.length) console.log(`Descartados por formato inválido (no se publican): ${invalidos.length}`);
+  dominios = dominios.filter(dominioValido);
+  const plataformas = dominios.filter((d) => esHostingCompartido(d));
+  if (plataformas.length) console.log(`Excluidos por ser hosting compartido (solo URL exacta): ${plataformas.join(", ")}`);
+  dominios = dominios.filter((d) => !esHostingCompartido(d));
+  urlsCompletas = (urlsCompletas || []).filter((u) => urlValida(u));
+  const sinProtegidos = dominios.filter((d) => !esDominioDeConfianza(d));
+  const excluidos = dominios.filter((d) => esDominioDeConfianza(d));
+  if (excluidos.length) {
+    console.log(`Excluidos por ser dominios de confianza (no se publican): ${excluidos.join(", ")}`);
   }
   const ordenados = [...new Set(sinProtegidos)].sort();
-  const fecha = new Date().toISOString();
-
+  const fecha = (/* @__PURE__ */ new Date()).toISOString();
   asegurarCarpeta(CFG.archivos.blacklist);
-  fs.writeFileSync(CFG.archivos.blacklist, ordenados.join('\n') + '\n');
-
+  fs.writeFileSync(CFG.archivos.blacklist, ordenados.join("\n") + "\n");
   asegurarCarpeta(CFG.archivos.dnsRpz);
   const rpz = [
     `$TTL 300`,
-    `@ SOA localhost. admin.localhost. (${Math.floor(Date.now()/1000)} 3600 600 86400 300)`,
+    `@ SOA localhost. admin.localhost. (${Math.floor(Date.now() / 1e3)} 3600 600 86400 300)`,
     `  NS  localhost.`,
     `; Zona RPZ generada automaticamente por AntiPhishingRD (${fecha}). No editar a mano.`,
-    ...ordenados.map(d => `${d} CNAME .`),
-    ''
-  ].join('\n');
+    ...ordenados.map((d) => `${d} CNAME .`),
+    ""
+  ].join("\n");
   fs.writeFileSync(CFG.archivos.dnsRpz, rpz);
-
   asegurarCarpeta(CFG.archivos.unbound);
   const unbound = [
     `# Bloqueo nativo para Unbound (sin módulo RPZ). Generado por AntiPhishingRD (${fecha}).`,
     `# Inclúyelo en unbound.conf con: include: "/ruta/a/este/archivo"`,
-    ...ordenados.map(d => `local-zone: "${d}." always_nxdomain`),
-    ''
-  ].join('\n');
+    ...ordenados.map((d) => `local-zone: "${d}." always_nxdomain`),
+    ""
+  ].join("\n");
   fs.writeFileSync(CFG.archivos.unbound, unbound);
-
   asegurarCarpeta(CFG.archivos.pihole);
   const pihole = [
     `# Lista Pi-hole (formato hosts). Generado por AntiPhishingRD (${fecha}).`,
-    ...ordenados.map(d => `0.0.0.0 ${d}`),
-    ''
-  ].join('\n');
+    ...ordenados.map((d) => `0.0.0.0 ${d}`),
+    ""
+  ].join("\n");
   fs.writeFileSync(CFG.archivos.pihole, pihole);
-
   asegurarCarpeta(CFG.archivos.adguard);
   const adguard = [
     `! Lista AdGuard Home (sintaxis adblock). Generado por AntiPhishingRD (${fecha}).`,
     `! Agregar en Filtros > Listas de bloqueo DNS > Agregar lista de bloqueo personalizada`,
-    ...ordenados.map(d => `||${d}^`),
-    ''
-  ].join('\n');
+    ...ordenados.map((d) => `||${d}^`),
+    ""
+  ].join("\n");
   fs.writeFileSync(CFG.archivos.adguard, adguard);
-
   asegurarCarpeta(CFG.archivos.dnsmasq);
   const dnsmasq = [
     `# Bloqueo para dnsmasq. Generado por AntiPhishingRD (${fecha}).`,
     `# Inclúyelo con: conf-file=/ruta/a/este/archivo (o colócalo en /etc/dnsmasq.d/)`,
-    ...ordenados.map(d => `address=/${d}/0.0.0.0`),
-    ''
-  ].join('\n');
+    ...ordenados.map((d) => `address=/${d}/0.0.0.0`),
+    ""
+  ].join("\n");
   fs.writeFileSync(CFG.archivos.dnsmasq, dnsmasq);
-
   asegurarCarpeta(CFG.archivos.firewall);
   const fw = [
     `# Feed de dominios bloqueados para pfSense (pfBlockerNG DNSBL) y OPNsense`,
     `# (bloqueador de dominios de Unbound). Generado por AntiPhishingRD (${fecha}).`,
     ...ordenados,
-    ''
-  ].join('\n');
+    ""
+  ].join("\n");
   fs.writeFileSync(CFG.archivos.firewall, fw);
-
   asegurarCarpeta(CFG.archivos.mikrotik);
   const mikrotik = [
     `# Script RouterOS. Generado por AntiPhishingRD (${fecha}).`,
     `# Importar con: /import file-name=mikrotik-antiphishingrd.rsc`,
     `/ip dns static`,
-    ...ordenados.map(d => `add name=${d} type=A address=0.0.0.0 comment="AntiPhishingRD"`),
-    ''
-  ].join('\n');
+    ...ordenados.map((d) => `add name=${d} type=A address=0.0.0.0 comment="AntiPhishingRD"`),
+    ""
+  ].join("\n");
   fs.writeFileSync(CFG.archivos.mikrotik, mikrotik);
-
   asegurarCarpeta(CFG.archivos.squid);
   const squid = [
     `# ACL dstdomain para Squid. Generado por AntiPhishingRD (${fecha}).`,
     `# En squid.conf: acl antiphishingrd dstdomain "/ruta/a/este/archivo"`,
     `#                http_access deny antiphishingrd`,
-    ...ordenados.map(d => `.${d}`),
-    ''
-  ].join('\n');
+    ...ordenados.map((d) => `.${d}`),
+    ""
+  ].join("\n");
   fs.writeFileSync(CFG.archivos.squid, squid);
-
-  if(CFG.archivos.blacklistUrls){
+  if (CFG.archivos.blacklistUrls) {
     const urlsOrdenadas = [...new Set(urlsCompletas || [])].sort();
     asegurarCarpeta(CFG.archivos.blacklistUrls);
     const urlsTxt = [
@@ -366,374 +685,421 @@ function regenerarListasDerivadas(dominios, urlsCompletas){
       `# compartido (no se bloquea el dominio completo). Generado por`,
       `# AntiPhishingRD (${fecha}). Una URL por línea.`,
       ...urlsOrdenadas,
-      ''
-    ].join('\n');
+      ""
+    ].join("\n");
     fs.writeFileSync(CFG.archivos.blacklistUrls, urlsTxt);
   }
 }
-
-const PLAN_FILE = path.join(require('os').tmpdir(), 'antiphishingrd-plan-issues.json');
-
-async function planificar(){
-  if(!GITHUB_TOKEN || !OWNER || !REPO){
-    console.log('Faltan credenciales de GitHub en el entorno, nada que hacer.');
+const PLAN_FILE = path.join(require("os").tmpdir(), "antiphishingrd-plan-issues.json");
+const ESTADO_FILE = "estado/revisiones-pendientes.json";
+const HORAS_ENTRE_REVISIONES = Number(CFG.revisarPendientesCadaHoras ?? CFG.horasCooldownRevision) || 4;
+const DIAS_MAX_REVISION = Number(CFG.dejarDeRevisarTrasDias ?? CFG.diasParaDescartarSinConfirmar) || 7;
+function leerEstado() {
+  try {
+    const e = JSON.parse(fs.readFileSync(ESTADO_FILE, "utf8"));
+    return e && typeof e === "object" ? e : {};
+  } catch (e) {
+    return {};
+  }
+}
+function guardarEstado(estado) {
+  fs.mkdirSync(path.dirname(ESTADO_FILE), { recursive: true });
+  const ordenado = {};
+  Object.keys(estado).sort((a, b) => Number(a) - Number(b)).forEach((k) => {
+    ordenado[k] = estado[k];
+  });
+  fs.writeFileSync(ESTADO_FILE, JSON.stringify(ordenado, null, 2) + "\n");
+}
+function motivoParaEsperar(registro, ahora) {
+  if (!registro) return null;
+  if (registro.vencido) return "vencido";
+  const desde = Date.parse(registro.ultima || "") || 0;
+  if (ahora - desde < HORAS_ENTRE_REVISIONES * 36e5) return "reciente";
+  return null;
+}
+function textoPendiente() {
+  return `El sistema lo vuelve a verificar solo cada ${HORAS_ENTRE_REVISIONES} horas mientras siga abierto (durante ${DIAS_MAX_REVISION} días), y lo publica en cuanto las fuentes externas lo confirmen.`;
+}
+async function planificar() {
+  if (!GITHUB_TOKEN || !OWNER || !REPO) {
+    console.log("Faltan credenciales de GitHub en el entorno, nada que hacer.");
     return;
   }
-
+  console.log(`Verificaciones con clave: motores antivirus ${VT_KEY ? "sí" : "NO"} · base de datos de malware ${URLHAUS_KEY ? "sí" : "NO"} · entorno aislado ${URLSCAN_KEY ? "sí" : "NO"} · navegación segura ${GSB_KEY ? "sí" : "NO"}`);
   const dominiosActuales = leerLista(CFG.archivos.blacklist);
   const setActual = new Set(dominiosActuales);
   const urlsActuales = new Set(CFG.archivos.blacklistUrls ? leerLista(CFG.archivos.blacklistUrls) : []);
   let huboCambios = false;
   let huboCambiosUrls = false;
   const acciones = [];
-
+  const pendientesSupabase = [];
   const issues = await listaDeIssuesReportados();
   console.log(`Issues de reporte a procesar: ${issues.length}`);
-
-  for(const issue of issues){
+  const estado = leerEstado();
+  const estadoAntes = JSON.stringify(estado);
+  const ahora = Date.now();
+  function saltarPorEstado(issue, domain) {
+    const reg = estado[String(issue.number)];
+    const motivo = motivoParaEsperar(reg, ahora);
+    if (motivo === "reciente") return true;
+    if (motivo === "vencido") return true;
+    if (reg && ahora - (Date.parse(reg.primera || "") || ahora) > DIAS_MAX_REVISION * 864e5) {
+      reg.vencido = true;
+      acciones.push({
+        numero: issue.number,
+        comentario: [
+          `❌ **Descartado por falta de confirmación.** Pasaron ${DIAS_MAX_REVISION} días y ${reg.veces || 0} verificaciones sin que las fuentes externas confirmaran \`${domain}\`.`,
+          "",
+          `No se agregó a la blacklist. Si aparece nueva evidencia, repórtalo de nuevo o reabre este issue y agrégale la etiqueta \`aprobado-manual\` para forzar su publicación.`
+        ].join("\n"),
+        actualizacion: { state: "closed", title: `❌ Descartado (sin confirmar): ${domain}`, labels: ["reporte-dominio", "descartado"] }
+      });
+      return true;
+    }
+    return false;
+  }
+  function anotarVerificacion(issue, domain) {
+    const k = String(issue.number);
+    const prev = estado[k];
+    estado[k] = { dominio: domain, primera: prev ? prev.primera : new Date(ahora).toISOString(), ultima: new Date(ahora).toISOString(), veces: (prev ? prev.veces || 0 : 0) + 1 };
+    return !prev;
+  }
+  if (SOLO_ISSUE) {
+    for (const i of issues) {
+      const r = estado[String(i.number)];
+      if (r && !r.vencido) r.ultima = "1970-01-01T00:00:00.000Z";
+    }
+  }
+  for (const issue of issues) {
     const domain = extraerDominio(issue.body);
-    if(!domain){
-      acciones.push({numero: issue.number, comentario: 'No se pudo identificar el dominio en este reporte. Edítalo con el formato "Dominio: ejemplo.com" o ciérralo manualmente.'});
+    if (!domain) {
+      acciones.push({ numero: issue.number, comentario: 'No se pudo identificar el dominio en este reporte. Edítalo con el formato "Dominio: ejemplo.com" o ciérralo manualmente.' });
       continue;
     }
-
     const proveedor = esDominioDeConfianza(domain);
-    if(proveedor){
+    if (proveedor) {
       acciones.push({
         numero: issue.number,
         comentario: [
           `🛡️ **Dominio protegido, no se procesa.** \`${domain}\` pertenece a ${proveedor}, un proveedor reconocido en la lista de exclusión.`,
-          '',
-          'Este dominio nunca se agrega a la blacklist automáticamente, sin importar el resultado de los motores externos. Esto protege contra reportes maliciosos que busquen bloquear un servicio legítimo. Si de verdad detectaste phishing alojado bajo este proveedor (por ejemplo, una página fraudulenta en un subdominio de hosting gratuito), repórtalo directamente al proveedor además de aquí.'
-        ].join('\n'),
-        actualizacion: {state:'closed', title: `🛡️ Protegido: ${domain}`, labels:['reporte-dominio','dominio-protegido']}
+          "",
+          "Este dominio nunca se agrega a la blacklist automáticamente, sin importar el resultado de los motores externos. Esto protege contra reportes maliciosos que busquen bloquear un servicio legítimo. Si de verdad detectaste phishing alojado bajo este proveedor (por ejemplo, una página fraudulenta en un subdominio de hosting gratuito), repórtalo directamente al proveedor además de aquí."
+        ].join("\n"),
+        actualizacion: { state: "closed", title: `🛡️ Protegido: ${domain}`, labels: ["reporte-dominio", "dominio-protegido"] }
       });
       continue;
     }
-
     const politica = dominioExcluidoPorPolitica(domain);
-    if(politica){
+    if (politica) {
       acciones.push({
         numero: issue.number,
         comentario: [
           `🛡️ **Excluido por política, no se procesa.** \`${domain}\` es ${politica}.`,
-          '',
+          "",
           'Por política del proyecto, este tipo de dominio nunca se agrega a la blacklist, sin importar el puntaje ni las etiquetas del issue (incluida "aprobado-manual").'
-        ].join('\n'),
-        actualizacion: {state:'closed', title: `🛡️ Excluido por política: ${domain}`, labels:['reporte-dominio','dominio-protegido']}
+        ].join("\n"),
+        actualizacion: { state: "closed", title: `🛡️ Excluido por política: ${domain}`, labels: ["reporte-dominio", "dominio-protegido"] }
       });
       continue;
     }
-
-    const soloUrl = esSoloUrl(issue.body) || !!esHostingCompartido(domain);
-    const urlCompleta = extraerUrlCompleta(issue.body);
-
-    if(llevaDemasiadoTiempoSinConfirmar(issue)){
-      acciones.push({
-        numero: issue.number,
-        comentario: [
-          `❌ **Descartado por falta de confirmación.** Han pasado ${DIAS_PARA_DESCARTAR} días desde este reporte y ningún motor externo lo confirmó como malicioso.`,
-          '',
-          `No se agregó a la blacklist. Si aparece nueva evidencia de que ${soloUrl && urlCompleta ? urlCompleta : domain} es malicioso, repórtalo de nuevo o reabre este issue y agrégale la etiqueta \`aprobado-manual\` para forzar su publicación.`
-        ].join('\n'),
-        actualizacion: {state:'closed', title: `❌ Descartado (sin confirmar): ${domain}`, labels:['reporte-dominio','descartado']}
-      });
-      continue;
-    }
-
-    if(tieneAprobacionManual(issue)){
-      if(soloUrl){
-        if(!urlCompleta){
-          acciones.push({numero: issue.number, comentario: `Tiene la etiqueta \`aprobado-manual\`, pero \`${domain}\` es hosting compartido y no se pudo leer la URL exacta en este reporte. Edítalo con el formato "URL analizada: https://..." para poder publicarlo.`});
+    const esIp = ipPublica(domain);
+    const soloUrl = esSoloUrl(issue.body) || !!esHostingCompartido(domain) || esIp;
+    const queEs = esIp ? "es una IP que puede alojar sitios legítimos" : "es una plataforma de hosting compartido";
+    const urlBruta = extraerUrlCompleta(issue.body);
+    const saneada = urlBruta ? sanearUrl(urlBruta) : null;
+    const urlCompleta = saneada && urlValida(saneada.url, domain) ? saneada.url : null;
+    if (tieneAprobacionManual(issue)) {
+      if (soloUrl) {
+        if (!urlCompleta) {
+          acciones.push({ numero: issue.number, comentario: `Tiene la etiqueta \`aprobado-manual\`, pero \`${domain}\` ${queEs} y no se pudo leer la URL exacta en este reporte. Edítalo con el formato "URL analizada: https://..." para poder publicarlo.` });
           continue;
         }
         urlsActuales.add(urlCompleta);
         huboCambiosUrls = true;
-        await sincronizarSupabase(`full_url=eq.${encodeURIComponent(urlCompleta)}`, {verdict:'malicious', estado_confirmacion:'confirmado'});
+        pendientesSupabase.push([`full_url=eq.${encodeURIComponent(urlCompleta)}`, { verdict: "malicious", estado_confirmacion: "confirmado" }]);
         acciones.push({
           numero: issue.number,
           comentario: [
             `✅ **Aprobado manualmente.** Se agrega la URL exacta \`${urlCompleta}\` a la lista de URLs bloqueadas.`,
-            '',
-            `⚠️ El dominio \`${domain}\` **no** se agrega a ningún archivo de DNS/firewall, es una plataforma de hosting compartido.`
-          ].join('\n'),
-          actualizacion: {state:'closed', title: `✅ Confirmado: ${domain}`, labels:['reporte-dominio','confirmado','solo-url','aprobado-manual']}
+            "",
+            `⚠️ El dominio \`${domain}\` **no** se agrega a ningún archivo de DNS/firewall: ${queEs}.`
+          ].join("\n"),
+          actualizacion: { state: "closed", title: `✅ Confirmado: ${domain}`, labels: ["reporte-dominio", "confirmado", "solo-url", "aprobado-manual"] }
         });
-      }else{
+      } else {
         setActual.add(domain);
         huboCambios = true;
-        await sincronizarSupabase(`host=eq.${encodeURIComponent(domain)}`, {verdict:'malicious', estado_confirmacion:'confirmado'});
+        pendientesSupabase.push([`host=eq.${encodeURIComponent(domain)}`, { verdict: "malicious", estado_confirmacion: "confirmado" }]);
         acciones.push({
           numero: issue.number,
           comentario: `✅ **Aprobado manualmente.** Se agrega \`${domain}\` a la blacklist pública, la zona DNS RPZ, la lista de Pi-hole y el alias de firewall.`,
-          actualizacion: {state:'closed', title: `✅ Confirmado: ${domain}`, labels:['reporte-dominio','confirmado','aprobado-manual']}
+          actualizacion: { state: "closed", title: `✅ Confirmado: ${domain}`, labels: ["reporte-dominio", "confirmado", "aprobado-manual"] }
         });
       }
       continue;
     }
-
-    if(soloUrl){
-      if(!urlCompleta){
-        acciones.push({numero: issue.number, comentario: `\`${domain}\` es una plataforma de hosting compartido, pero no se pudo leer la URL exacta en este reporte. Edítalo con el formato "URL analizada: https://..." o ciérralo manualmente.`});
+    if (soloUrl) {
+      if (!urlCompleta) {
+        acciones.push({ numero: issue.number, comentario: `\`${domain}\` ${queEs}, pero no se pudo leer la URL exacta en este reporte. Edítalo con el formato "URL analizada: https://..." o ciérralo manualmente.` });
         continue;
       }
-      if(urlsActuales.has(urlCompleta)){
-        await sincronizarSupabase(`full_url=eq.${encodeURIComponent(urlCompleta)}`, {verdict:'malicious', estado_confirmacion:'confirmado'});
+      if (urlsActuales.has(urlCompleta)) {
+        pendientesSupabase.push([`full_url=eq.${encodeURIComponent(urlCompleta)}`, { verdict: "malicious", estado_confirmacion: "confirmado" }]);
         acciones.push({
           numero: issue.number,
-          comentario: `La URL \`${urlCompleta}\` ya está publicada en la lista de URLs exactas, no se requiere ninguna acción adicional. El dominio \`${domain}\` en sí nunca se bloquea, por ser hosting compartido.`,
-          actualizacion: {state:'closed', title: `✅ Ya publicado: ${domain}`, labels:['reporte-dominio','ya-publicado','solo-url']}
+          comentario: `La URL \`${urlCompleta}\` ya está publicada en la lista de URLs exactas, no se requiere ninguna acción adicional. \`${domain}\` en sí nunca se bloquea: ${queEs}.`,
+          actualizacion: { state: "closed", title: `✅ Ya publicado: ${domain}`, labels: ["reporte-dominio", "ya-publicado", "solo-url"] }
         });
         continue;
       }
-
-      if(debeEsperarCooldown(issue)){
-        console.log(`  En espera (cooldown de ${HORAS_COOLDOWN_REVISION}h) antes de volver a verificar ${urlCompleta}.`);
-        continue;
-      }
-
-      console.log(`Verificando URL exacta ${urlCompleta} (dominio de hosting compartido: ${domain})…`);
-      const [vt, urlscan, urlhaus, gsb] = await Promise.all([consultarVirusTotal(domain), consultarUrlscan(domain, urlCompleta), consultarUrlhaus(urlCompleta), consultarGoogleSafeBrowsing(urlCompleta)]);
-      let motoresDeAcuerdo = 0;
-      if(vt.disponible){
-        console.log(`  VirusTotal: ${vt.malicious}/${vt.total} motores lo marcan malicioso`);
-        if(vt.flagged) motoresDeAcuerdo++;
-      }
-      if(urlscan.disponible){
-        console.log(`  urlscan.io: ${urlscan.malicious ? 'MALICIOSO' : 'sin indicios'} (score ${urlscan.score})`);
-        if(urlscan.flagged) motoresDeAcuerdo++;
-      }
-      if(urlhaus.disponible){
-        console.log(`  URLhaus: ${urlhaus.encontrado ? `encontrado (${urlhaus.amenaza})` : 'sin coincidencias'}`);
-        if(urlhaus.flagged) motoresDeAcuerdo++;
-      }
-      if(gsb.disponible){
-        console.log(`  Google Safe Browsing: ${gsb.malicious ? `MALICIOSO (${gsb.amenazas.join(', ')})` : 'sin indicios'}`);
-        if(gsb.flagged) motoresDeAcuerdo++;
-      }
-
-      const seConfirma = motoresDeAcuerdo >= CFG.minMotoresExternosDeAcuerdo && (vt.disponible || urlscan.disponible || urlhaus.disponible || gsb.disponible);
-
-      if(seConfirma){
+      if (saltarPorEstado(issue, domain)) continue;
+      const primeraVezUrl = anotarVerificacion(issue, domain);
+      console.log(`Verificando URL exacta ${urlCompleta} (${esIp ? "IP" : "hosting compartido"}: ${domain})…`);
+      const [urlscan2, urlhaus, listasUrl, vtUrl, vtIp, gsb2] = await Promise.all([
+        consultarUrlscan(domain, urlCompleta),
+        consultarUrlhaus(urlCompleta),
+        consultarListasPublicas(domain, urlCompleta),
+        consultarVtRuta(`urls/${Buffer.from(urlCompleta).toString("base64url")}`),
+        esIp ? consultarVtRuta(`ip_addresses/${domain}`) : Promise.resolve(null),
+        consultarGoogleSafeBrowsing(urlCompleta)
+      ]);
+      console.log(`  Listas públicas: ${textoListas(listasUrl)}`);
+      console.log(`  Entorno aislado: ${urlscan2.disponible ? urlscan2.malicious ? "MALICIOSO" : "sin indicios" : "no disponible"}`);
+      console.log(`  Base de datos de malware: ${urlhaus.disponible ? urlhaus.encontrado ? `URL registrada${urlhaus.enLinea ? " y activa" : ""}` : "sin coincidencias" : "no disponible"}`);
+      console.log(`  Motores antivirus (URL): ${vtUrl.disponible ? vtUrl.sinAnalisis ? "sin análisis previo" : `${vtUrl.malicious}/${vtUrl.total}` : "no disponible"}`);
+      if (esIp) console.log(`  Motores antivirus (IP): ${vtIp && vtIp.disponible ? `${vtIp.malicious}/${vtIp.total}` : "no disponible"}`);
+      console.log(`  Navegación segura: ${gsb2.disponible ? gsb2.malicious ? "PELIGROSO" : "sin indicios" : "no disponible"}`);
+      const regla = reglaSoloUrl({ esIp, host: domain, url: urlCompleta, listasUrl, urlscan: urlscan2, urlhaus, vtUrl, vtIp, gsb: gsb2 });
+      console.log(`  Regla solo URL: ${regla.votos.length} voto(s), ${regla.apoyo.length} apoyo(s) → ${regla.confirma ? "confirma" : "pendiente"}`);
+      const seConfirma2 = regla.confirma;
+      if (seConfirma2) {
         urlsActuales.add(urlCompleta);
         huboCambiosUrls = true;
-        await sincronizarSupabase(`full_url=eq.${encodeURIComponent(urlCompleta)}`, {verdict:'malicious', estado_confirmacion:'confirmado'});
+        pendientesSupabase.push([`full_url=eq.${encodeURIComponent(urlCompleta)}`, { verdict: "malicious", estado_confirmacion: "confirmado" }]);
         acciones.push({
           numero: issue.number,
           comentario: [
             `✅ **Confirmado de forma independiente.** Se agrega la URL exacta \`${urlCompleta}\` a la lista de URLs bloqueadas.`,
-            '',
-            `⚠️ El dominio \`${domain}\` **no** se agrega a ningún archivo de DNS/firewall, es una plataforma de hosting compartido, y bloquear el dominio completo rompería el servicio para todos los demás usuarios. La URL exacta solo sirve para proxies con soporte de URL completa (Squid con url_regex) o extensiones de navegador, no para DNS.`
-          ].join('\n'),
-          actualizacion: {state:'closed', title: `✅ Confirmado: ${domain}`, labels:['reporte-dominio','confirmado','solo-url']}
+            "",
+            `Motivos: ${[...regla.votos, ...regla.apoyo].join("; ")}.`,
+            "",
+            `⚠️ \`${domain}\` **no** se agrega a ningún archivo de DNS/firewall: ${queEs}, y bloquearlo completo afectaría a los demás sitios que aloja. La URL exacta solo sirve para proxies con soporte de URL completa (Squid con url_regex) o extensiones de navegador, no para DNS.`
+          ].join("\n"),
+          actualizacion: { state: "closed", title: `✅ Confirmado: ${domain}`, labels: ["reporte-dominio", "confirmado", "solo-url"] }
         });
-      }else{
+      } else if (primeraVezUrl) {
         acciones.push({
           numero: issue.number,
           comentario: [
-            '⏳ **No se confirma automáticamente todavía.** Las fuentes de verificación externas consultadas no alcanzaron el consenso mínimo para confirmar esta URL como maliciosa.',
-            '',
-            'Este reporte queda abierto para revisión manual. Si un administrador confirma que es malicioso, puede agregar la etiqueta `confirmado` (o `aprobado-manual`) a este issue para publicarlo en la próxima ejecución, sin depender de las fuentes externas.'
-          ].join('\n'),
-          actualizacion: {title: `⏳ Pendiente de revisión: ${domain}`, labels:['reporte-dominio','revision-manual','solo-url']}
+            "⏳ **No se confirma automáticamente todavía.** Las fuentes de verificación externas consultadas no alcanzaron el consenso mínimo para confirmar esta URL como maliciosa.",
+            "",
+            "Este reporte queda abierto para revisión manual. Si un administrador confirma que es malicioso, puede agregar la etiqueta `confirmado` (o `aprobado-manual`) a este issue para publicarlo en la próxima ejecución, sin depender de las fuentes externas.",
+            "",
+            textoPendiente()
+          ].join("\n"),
+          actualizacion: { title: `⏳ Pendiente de revisión: ${domain}`, labels: ["reporte-dominio", "revision-manual", "solo-url"] }
         });
       }
       continue;
     }
-
-    if(setActual.has(domain)){
-      await sincronizarSupabase(`host=eq.${encodeURIComponent(domain)}`, {verdict:'malicious', estado_confirmacion:'confirmado'});
+    if (setActual.has(domain)) {
+      pendientesSupabase.push([`host=eq.${encodeURIComponent(domain)}`, { verdict: "malicious", estado_confirmacion: "confirmado" }]);
       acciones.push({
         numero: issue.number,
         comentario: `El dominio \`${domain}\` ya está publicado en la blacklist, no se requiere ninguna acción adicional.`,
-        actualizacion: {state:'closed', title: `✅ Ya publicado: ${domain}`, labels:['reporte-dominio','ya-publicado']}
+        actualizacion: { state: "closed", title: `✅ Ya publicado: ${domain}`, labels: ["reporte-dominio", "ya-publicado"] }
       });
       continue;
     }
-
-    if(debeEsperarCooldown(issue)){
-      console.log(`  En espera (cooldown de ${HORAS_COOLDOWN_REVISION}h) antes de volver a verificar ${domain}.`);
-      continue;
-    }
-
+    if (saltarPorEstado(issue, domain)) continue;
+    const primeraVez = anotarVerificacion(issue, domain);
     console.log(`Verificando ${domain}…`);
-    const [vt, urlscan, gsb] = await Promise.all([consultarVirusTotal(domain), consultarUrlscan(domain), consultarGoogleSafeBrowsing(`http://${domain}/`)]);
-
+    const [vt, urlscan, listasDom, gsb] = await Promise.all([consultarVirusTotal(domain), consultarUrlscan(domain), consultarListasPublicas(domain, null), consultarGoogleSafeBrowsing(`http://${domain}/`)]);
+    console.log(`  Listas públicas: ${textoListas(listasDom)}${listasDom.dominicano ? " (dominio .do: no confirman por sí solas)" : ""}`);
     let motoresDeAcuerdo = 0;
-    if(vt.disponible){
-      console.log(`  VirusTotal: ${vt.malicious}/${vt.total} motores lo marcan malicioso`);
-      if(vt.flagged) motoresDeAcuerdo++;
+    if (vt.disponible) {
+      console.log(`  Motores antivirus: ${vt.malicious}/${vt.total} lo marcan malicioso`);
+      if (vt.flagged) motoresDeAcuerdo++;
     }
-    if(urlscan.disponible){
-      console.log(`  urlscan.io: ${urlscan.malicious ? 'MALICIOSO' : 'sin indicios'} (score ${urlscan.score})`);
-      if(urlscan.flagged) motoresDeAcuerdo++;
+    if (urlscan.disponible) {
+      console.log(`  Entorno aislado: ${urlscan.malicious ? "MALICIOSO" : "sin indicios"} (puntaje ${urlscan.score})`);
+      if (urlscan.flagged) motoresDeAcuerdo++;
     }
-    if(gsb.disponible){
-      console.log(`  Google Safe Browsing: ${gsb.malicious ? `MALICIOSO (${gsb.amenazas.join(', ')})` : 'sin indicios'}`);
-      if(gsb.flagged) motoresDeAcuerdo++;
+    if (gsb.disponible) {
+      console.log(`  Navegación segura: ${gsb.malicious ? "PELIGROSO" : "sin indicios"}`);
+      if (gsb.flagged) motoresDeAcuerdo++;
     }
-
-    const seConfirma = motoresDeAcuerdo >= CFG.minMotoresExternosDeAcuerdo && (vt.disponible || urlscan.disponible || gsb.disponible);
-
-    if(seConfirma){
+    const porMotores = motoresDeAcuerdo >= CFG.minMotoresExternosDeAcuerdo && (vt.disponible || urlscan.disponible || gsb.disponible);
+    const minListas = Number(LP.minListasDeAcuerdoSinMotores) || 2;
+    const porListas = !listasDom.dominicano && !listasDom.permitido && listasDom.deAcuerdo >= minListas;
+    const seConfirma = porMotores || porListas;
+    if (seConfirma) {
       setActual.add(domain);
       huboCambios = true;
-      await sincronizarSupabase(`host=eq.${encodeURIComponent(domain)}`, {verdict:'malicious', estado_confirmacion:'confirmado'});
+      pendientesSupabase.push([`host=eq.${encodeURIComponent(domain)}`, { verdict: "malicious", estado_confirmacion: "confirmado" }]);
       acciones.push({
         numero: issue.number,
-        comentario: `✅ **Confirmado de forma independiente.** Se agrega \`${domain}\` a la blacklist pública, la zona DNS RPZ, la lista de Pi-hole y el alias de firewall.`,
-        actualizacion: {state:'closed', title: `✅ Confirmado: ${domain}`, labels:['reporte-dominio','confirmado']}
+        comentario: `✅ **Confirmado de forma independiente.** Se agrega \`${domain}\` a la blacklist pública, la zona DNS RPZ, la lista de Pi-hole y el alias de firewall.${porMotores ? "" : ` Lo confirmaron dos listas públicas independientes (${textoListas(listasDom)}).`}`,
+        actualizacion: { state: "closed", title: `✅ Confirmado: ${domain}`, labels: ["reporte-dominio", "confirmado"] }
       });
-    }else{
+    } else if (primeraVez) {
       acciones.push({
         numero: issue.number,
         comentario: [
-          '⏳ **No se confirma automáticamente todavía.** Las fuentes de verificación externas consultadas no alcanzaron el consenso mínimo para confirmarlo automáticamente.',
-          '',
-          'Este reporte queda abierto para revisión manual. Si confirmas que es malicioso, agrega la etiqueta `confirmado` (o `aprobado-manual`) a este issue para publicarlo en la próxima ejecución, sin depender de las fuentes externas.'
-        ].join('\n'),
-        actualizacion: {title: `⏳ Pendiente de revisión: ${domain}`, labels:['reporte-dominio','revision-manual']}
+          "⏳ **No se confirma automáticamente todavía.** Las fuentes de verificación externas consultadas no alcanzaron el consenso mínimo para confirmarlo automáticamente.",
+          "",
+          "Este reporte queda abierto para revisión manual. Si confirmas que es malicioso, agrega la etiqueta `confirmado` (o `aprobado-manual`) a este issue para publicarlo en la próxima ejecución, sin depender de las fuentes externas.",
+          "",
+          textoPendiente()
+        ].join("\n"),
+        actualizacion: { title: `⏳ Pendiente de revisión: ${domain}`, labels: ["reporte-dominio", "revision-manual"] }
       });
     }
   }
-
-  const issuesFalsoPositivo = await listaDeIssuesFalsosPositivos();
-  for(const issue of issuesFalsoPositivo){
+  const issuesFP = await listaDeIssuesFalsosPositivos();
+  if (issuesFP.length) console.log(`Reportes de falso positivo a procesar: ${issuesFP.length}`);
+  for (const issue of issuesFP) {
     const domain = extraerDominio(issue.body);
-    if(!domain) continue;
-
-    const esUrlExacta = esSoloUrl(issue.body);
-    const urlCompleta = extraerUrlCompleta(issue.body);
-    const enLaLista = (esUrlExacta && urlCompleta) ? urlsActuales.has(urlCompleta) : setActual.has(domain);
-
-    if(!enLaLista){
+    if (!domain) continue;
+    const urlBruta = extraerUrlCompleta(issue.body);
+    const saneada = urlBruta ? sanearUrl(urlBruta) : null;
+    const urlFP = saneada && urlValida(saneada.url, domain) ? saneada.url : null;
+    const esUrlExacta = (esSoloUrl(issue.body) || !!esHostingCompartido(domain) || ipPublica(domain)) && !!urlFP;
+    const id = esUrlExacta ? urlFP : domain;
+    const enLaLista = esUrlExacta ? urlsActuales.has(urlFP) : setActual.has(domain);
+    if (!enLaLista) {
       acciones.push({
         numero: issue.number,
-        comentario: `${esUrlExacta && urlCompleta ? `La URL \`${urlCompleta}\`` : `El dominio \`${domain}\``} no está (o ya no está) en la lista — no hay nada que quitar.`,
-        actualizacion: {state:'closed', title: `ℹ️ Ya no estaba en la lista: ${domain}`, labels:['falso-positivo','ya-resuelto']}
+        comentario: `${esUrlExacta ? `La URL \`${urlFP}\`` : `El dominio \`${domain}\``} no está (o ya no está) en la lista: no hay nada que quitar.`,
+        actualizacion: { state: "closed", title: `ℹ️ Ya no estaba en la lista: ${domain}`, labels: ["falso-positivo", "ya-resuelto"] }
       });
       continue;
     }
-
-    if(llevaDemasiadoTiempoSinConfirmar(issue)){
-      const identificador = esUrlExacta && urlCompleta ? urlCompleta : domain;
-      acciones.push({
-        numero: issue.number,
-        comentario: [
-          `❌ **Descartado por falta de confirmación.** Han pasado ${DIAS_PARA_DESCARTAR} días desde este reporte de falso positivo y al menos un motor externo sigue marcando \`${identificador}\` como malicioso.`,
-          '',
-          `Por precaución, \`${identificador}\` **sigue bloqueado**. Si estás seguro de que es un falso positivo, reabre este issue y agrégale la etiqueta \`aprobado-manual\` para forzar la remoción.`
-        ].join('\n'),
-        actualizacion: {state:'closed', title: `❌ Descartado (sigue bloqueado): ${identificador}`, labels:['falso-positivo','descartado']}
-      });
-      continue;
-    }
-
-    const aprobadoManual = tieneAprobacionManual(issue);
-    let sePuedeRemover = aprobadoManual;
-    let motivoAutomatico = '';
-
-    if(!aprobadoManual){
-      if(debeEsperarCooldown(issue)){
-        console.log(`  En espera (cooldown de ${HORAS_COOLDOWN_REVISION}h) antes de volver a re-verificar ${esUrlExacta && urlCompleta ? urlCompleta : domain}.`);
-        continue;
-      }
-      console.log(`Re-verificando falso positivo: ${esUrlExacta && urlCompleta ? urlCompleta : domain}…`);
-      let resultados;
-      if(esUrlExacta && urlCompleta){
-        const [vt, urlscan, urlhaus, gsb] = await Promise.all([consultarVirusTotal(domain), consultarUrlscan(domain, urlCompleta), consultarUrlhaus(urlCompleta), consultarGoogleSafeBrowsing(urlCompleta)]);
-        resultados = [vt, urlscan, urlhaus, gsb];
-      }else{
-        const [vt, urlscan, gsb] = await Promise.all([consultarVirusTotal(domain), consultarUrlscan(domain), consultarGoogleSafeBrowsing(`http://${domain}/`)]);
-        resultados = [vt, urlscan, gsb];
-      }
-      const disponibles = resultados.filter(r => r.disponible);
-      const siguenMarcandolo = disponibles.filter(r => r.flagged);
-
-      if(disponibles.length > 0 && siguenMarcandolo.length === 0){
-        sePuedeRemover = true;
-        motivoAutomatico = `🔎 **Confirmado de forma independiente.** Los ${disponibles.length} motor(es) externo(s) consultado(s) de nuevo ya no lo marcan como malicioso.`;
-      }else if(disponibles.length > 0){
+    let quitar = tieneAprobacionManual(issue);
+    let motivo = quitar ? "✅ **Aprobado manualmente.**" : "";
+    if (!quitar) {
+      const creado = Date.parse(issue.created_at || "") || ahora;
+      if (tieneEtiqueta(issue, "revision-manual") && ahora - creado >= DIAS_MAX_REVISION * 864e5) {
         acciones.push({
           numero: issue.number,
           comentario: [
-            `⏳ **No se remueve automáticamente todavía.** Al re-verificar, ${siguenMarcandolo.length} de ${disponibles.length} motor(es) externo(s) consultado(s) sigue(n) marcando esto como malicioso.`,
-            '',
-            'Este reporte queda abierto para revisión manual. Si estás seguro de que es un falso positivo, agrega la etiqueta `aprobado-manual` (o `confirmado`) a este issue para forzar la remoción en la próxima ejecución, sin depender de las fuentes externas.'
-          ].join('\n'),
-          actualizacion: {title: `⏳ Pendiente de revisión: ${domain}`, labels:['falso-positivo','revision-manual']}
+            `❌ **Descartado por falta de confirmación.** Pasaron ${DIAS_MAX_REVISION} días desde este reporte de falso positivo y al menos una fuente externa sigue marcando \`${id}\` como malicioso.`,
+            "",
+            `Por precaución, \`${id}\` **sigue bloqueado**. Si estás seguro de que es un falso positivo, reabre este issue y agrégale la etiqueta \`aprobado-manual\` para forzar la remoción.`
+          ].join("\n"),
+          actualizacion: { state: "closed", title: `❌ Descartado (sigue bloqueado): ${id}`, labels: ["falso-positivo", "descartado"] }
         });
         continue;
-      }else{
-
+      }
+      const actualizado = Date.parse(issue.updated_at || "") || 0;
+      if (!SOLO_ISSUE && tieneEtiqueta(issue, "revision-manual") && ahora - actualizado < HORAS_ENTRE_REVISIONES * 36e5) {
+        console.log(`  Falso positivo en espera (cada ${HORAS_ENTRE_REVISIONES} h).`);
         continue;
       }
+      console.log(`Re-verificando falso positivo ${esUrlExacta ? "(URL exacta)" : ""}…`);
+      let resultados;
+      if (esUrlExacta) {
+        const R = Object.assign({ vtUrlMinMotores: 3 }, CFG.soloUrl || {});
+        const [vtUrl, urlscan, urlhaus, gsb] = await Promise.all([
+          consultarVtRuta(`urls/${Buffer.from(urlFP).toString("base64url")}`),
+          consultarUrlscan(domain, urlFP),
+          consultarUrlhaus(urlFP),
+          consultarGoogleSafeBrowsing(urlFP)
+        ]);
+        resultados = [Object.assign({}, vtUrl, { flagged: vtUrl.disponible && vtUrl.malicious >= R.vtUrlMinMotores }), urlscan, urlhaus, gsb];
+      } else {
+        resultados = await Promise.all([consultarVirusTotal(domain), consultarUrlscan(domain), consultarGoogleSafeBrowsing(`http://${domain}/`)]);
+      }
+      const disponibles = resultados.filter((r) => r && r.disponible);
+      const siguen = disponibles.filter((r) => r.flagged);
+      if (disponibles.length && !siguen.length) {
+        quitar = true;
+        motivo = `🔎 **Verificado de nuevo.** Las ${disponibles.length} fuente(s) externa(s) consultada(s) ya no lo marcan como malicioso.`;
+      } else if (disponibles.length) {
+        acciones.push({
+          numero: issue.number,
+          comentario: [
+            `⏳ **No se quita automáticamente todavía.** ${siguen.length} de ${disponibles.length} fuente(s) externa(s) lo siguen marcando como malicioso.`,
+            "",
+            "Si estás seguro de que es un falso positivo, agrega la etiqueta `aprobado-manual` (o `confirmado`) a este issue para quitarlo en la próxima ejecución."
+          ].join("\n"),
+          actualizacion: { title: `⏳ Pendiente de revisión: ${domain}`, labels: ["falso-positivo", "revision-manual"] }
+        });
+        continue;
+      } else continue;
     }
-
-    if(!sePuedeRemover) continue;
-
-    const comentarioAprobacion = aprobadoManual ? '✅ **Aprobado manualmente.**' : motivoAutomatico;
-
-    if(esUrlExacta && urlCompleta){
-      urlsActuales.delete(urlCompleta);
+    if (esUrlExacta) {
+      urlsActuales.delete(urlFP);
       huboCambiosUrls = true;
-      await sincronizarSupabase(`full_url=eq.${encodeURIComponent(urlCompleta)}`, {verdict:'safe', estado_confirmacion:'seguro'});
+      pendientesSupabase.push([`full_url=eq.${encodeURIComponent(urlFP)}`, { verdict: "safe", estado_confirmacion: "seguro" }]);
       acciones.push({
         numero: issue.number,
-        comentario: `${comentarioAprobacion} Se retira la URL exacta \`${urlCompleta}\` de la lista de URLs bloqueadas.`,
-        actualizacion: {state:'closed', title: `✅ Removido: ${urlCompleta}`, labels:['falso-positivo','removido']}
+        comentario: `${motivo} Se retira la URL exacta \`${urlFP}\` de la lista de URLs bloqueadas.`,
+        actualizacion: { state: "closed", title: `✅ Removido: ${urlFP}`, labels: ["falso-positivo", "removido"] }
       });
-      continue;
+    } else {
+      setActual.delete(domain);
+      huboCambios = true;
+      pendientesSupabase.push([`host=eq.${encodeURIComponent(domain)}`, { verdict: "safe", estado_confirmacion: "seguro" }]);
+      acciones.push({
+        numero: issue.number,
+        comentario: `${motivo} Se retira \`${domain}\` de la blacklist pública, la zona DNS RPZ, la lista de Pi-hole y el alias de firewall.`,
+        actualizacion: { state: "closed", title: `✅ Removido: ${domain}`, labels: ["falso-positivo", "removido"] }
+      });
     }
-
-    setActual.delete(domain);
-    huboCambios = true;
-    await sincronizarSupabase(`host=eq.${encodeURIComponent(domain)}`, {verdict:'safe', estado_confirmacion:'seguro'});
-    acciones.push({
-      numero: issue.number,
-      comentario: `${comentarioAprobacion} Se retira \`${domain}\` de la blacklist pública, la zona DNS RPZ, la lista de Pi-hole y el alias de firewall.`,
-      actualizacion: {state:'closed', title: `✅ Removido: ${domain}`, labels:['falso-positivo','removido']}
+  }
+  if (huboCambios || huboCambiosUrls) {
+    regenerarListasDerivadas([...setActual], [...urlsActuales]);
+    console.log("Listas regeneradas con los nuevos dominios/URLs confirmados.");
+  } else {
+    console.log("Ningún dominio ni URL nuevo fue confirmado en esta pasada.");
+  }
+  if (!SOLO_ISSUE) {
+    const abiertos = new Set(issues.map((i) => String(i.number)));
+    Object.keys(estado).forEach((k) => {
+      if (!abiertos.has(k)) delete estado[k];
     });
   }
-
-  if(huboCambios || huboCambiosUrls){
-    regenerarListasDerivadas([...setActual], [...urlsActuales]);
-    console.log('Listas regeneradas con los nuevos dominios/URLs confirmados.');
-  }else{
-    console.log('Ningún dominio ni URL nuevo fue confirmado en esta pasada.');
-  }
-
-  fs.writeFileSync(PLAN_FILE, JSON.stringify(acciones, null, 2));
+  acciones.filter((a) => a.actualizacion && a.actualizacion.state === "closed").forEach((a) => {
+    delete estado[String(a.numero)];
+  });
+  if (JSON.stringify(estado) !== estadoAntes) guardarEstado(estado);
+  fs.writeFileSync(PLAN_FILE, JSON.stringify({ acciones, supabase: pendientesSupabase }, null, 2));
   console.log(`Plan de ${acciones.length} acción(es) sobre issues guardado (se aplica después de publicar).`);
 }
-
-async function aplicarPlan(){
-  if(!fs.existsSync(PLAN_FILE)){
-    console.log('No hay ningún plan de acciones pendiente que aplicar.');
+async function aplicarPlan() {
+  if (!fs.existsSync(PLAN_FILE)) {
+    console.log("No hay ningún plan de acciones pendiente que aplicar.");
     return;
   }
-  const acciones = JSON.parse(fs.readFileSync(PLAN_FILE, 'utf8'));
-  for(const a of acciones){
-    if(a.comentario) await comentarIssue(a.numero, a.comentario);
-    if(a.actualizacion) await actualizarIssue(a.numero, a.actualizacion);
+  const plan = JSON.parse(fs.readFileSync(PLAN_FILE, "utf8"));
+  const acciones = Array.isArray(plan) ? plan : plan.acciones || [];
+  for (const [filtro, cambios] of plan.supabase || []) await sincronizarSupabase(filtro, cambios);
+  for (const a of acciones) {
+    if (a.comentario) await comentarIssue(a.numero, a.comentario);
+    if (a.actualizacion) await actualizarIssue(a.numero, a.actualizacion);
   }
   fs.unlinkSync(PLAN_FILE);
   console.log(`${acciones.length} acción(es) aplicadas sobre issues de GitHub.`);
 }
-
-async function resincronizar(){
+async function resincronizar() {
   const dominios = leerLista(CFG.archivos.blacklist);
   const urls = CFG.archivos.blacklistUrls ? leerLista(CFG.archivos.blacklistUrls) : [];
   regenerarListasDerivadas(dominios, urls);
   console.log(`Listas regeneradas a partir de ${dominios.length} dominio(s) y ${urls.length} URL(s) ya existentes.`);
 }
-
-const modo = process.argv[2] || 'todo';
+const modo = process.argv[2] || "todo";
 (async () => {
-  try{
-    if(modo === 'planificar') await planificar();
-    else if(modo === 'aplicar') await aplicarPlan();
-    else if(modo === 'resincronizar') await resincronizar();
-    else { await planificar(); await aplicarPlan(); }
-  }catch(err){ console.error(err); process.exit(1); }
+  try {
+    if (modo === "planificar") await planificar();
+    else if (modo === "aplicar") await aplicarPlan();
+    else if (modo === "resincronizar") await resincronizar();
+    else {
+      await planificar();
+      await aplicarPlan();
+    }
+  } catch (err) {
+    console.error("Error:", sinFuentes(err && err.message));
+    process.exit(1);
+  }
 })();
