@@ -1,12 +1,19 @@
 # URLs exactas confirmadas como maliciosas en plataformas de hosting
 # compartido (no se bloquea el dominio completo). Generado por
-# AntiPhishingRD (2026-12-22T01:34:19.139Z). Una URL por línea.
+# AntiPhishingRD (2026-12-22T16:46:51.646Z). Una URL por línea.
 http://115.49.15.4:42563/bin.sh
 http://141.11.154.61:41639/bin.sh
 http://177.202.94.80/domain.mpsl
 http://177.202.94.80:8080/domain.mpsl
+http://186.149.204.14:49227/bin.sh
+http://61.53.118.140:56872/i
 https://hyeonseok067.github.io/Netflix
 https://k7ra3f4a0rha6x.s3.eu-west-1.amazonaws.com/6hdkay6bu911nrdc6/2jdg2a18uei.html
+https://qdzip-1476850762.cos.ap-singapore.myqcloud.com/zip.zip
+https://qqwwaa.tos-cn-hongkong.volces.com/Document.exe
 https://raw.githubusercontent.com/Orukemer/successful/refs/heads/main/dpoamrI.txt
 https://res.cloudinary.com/zd8litqk/image/upload/v1788745964/img_215152.jpg
 https://saventureinfratech234-boop.github.io/saventure-facebook
+https://tr.ee/R6YyTQ
+https://validacioninternacional.z13.web.core.windows.net/
+https://www2.0zz0.com//2025/07/19/15/683192372.png

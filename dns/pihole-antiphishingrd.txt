@@ -1,4 +1,4 @@
-# Lista Pi-hole (formato hosts). Generado por AntiPhishingRD (2026-12-22T01:34:19.139Z).
+# Lista Pi-hole (formato hosts). Generado por AntiPhishingRD (2026-12-22T16:46:51.646Z).
 0.0.0.0 02teste.cc
 0.0.0.0 0rder-ver1f2345.com
 0.0.0.0 1profitdeal.com
@@ -33,6 +33,7 @@
 0.0.0.0 cu.srijanajha.com.np
 0.0.0.0 curlservice.com
 0.0.0.0 d.14yaa.com
+0.0.0.0 dl1.claudflare-gateway.net
 0.0.0.0 domain-botnet.servehttp.com
 0.0.0.0 downali.game.uc.cn
 0.0.0.0 download.pocketbitcoindesktop.com
@@ -41,6 +42,7 @@
 0.0.0.0 f110e593-4567-4db4-811b-4ffa866aa185-00-2hpprl0z5sooi.reed.replit.dev
 0.0.0.0 fb1.verify-bluecheck.cfd
 0.0.0.0 fbetlixgee.eu
+0.0.0.0 fileget.plumbco.co.nz
 0.0.0.0 fransito.it.com
 0.0.0.0 freeapphub.tech
 0.0.0.0 frtraito.it.com
@@ -50,6 +52,8 @@
 0.0.0.0 globalsupportupdate.top
 0.0.0.0 hasalltalent.com
 0.0.0.0 him-transsfer.vercel.app
+0.0.0.0 hzxcaq-github-io.pages.dev
+0.0.0.0 icy-lab-0431.guilherme-telecomunicacoes2024.workers.dev
 0.0.0.0 iloveboats.st
 0.0.0.0 instasocial.co
 0.0.0.0 killurself1337-cdn.doxbin.mom
@@ -73,16 +77,20 @@
 0.0.0.0 plkupteraz643287467123.forum
 0.0.0.0 post-info-swiss.com
 0.0.0.0 prepstarcenter.com
+0.0.0.0 pub-d21b4190a47f45628c828456f23dd66e.r2.dev
 0.0.0.0 quietsurfwi.help
 0.0.0.0 rdm.91yunma.cn
 0.0.0.0 ryo.gamer.free
 0.0.0.0 samiksha.com.sg
 0.0.0.0 scooter.cozyvistany.com
 0.0.0.0 sdufkghdfshds.cfd
+0.0.0.0 sitegiris10.pro
+0.0.0.0 small-morning-8be0.fsocietyandtools.workers.dev
 0.0.0.0 societegeneral-securedaccount.fr
 0.0.0.0 software-gateway.click
 0.0.0.0 superats.top
 0.0.0.0 teams-cloud.live
+0.0.0.0 trk.kontentcloudclub.com
 0.0.0.0 users.atw.hu
 0.0.0.0 verifiedbadge-azex.vercel.app
 0.0.0.0 vizyonuniversitesi.web.tr

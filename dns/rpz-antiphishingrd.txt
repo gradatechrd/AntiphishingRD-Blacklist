@@ -1,7 +1,7 @@
 $TTL 300
-@ SOA localhost. admin.localhost. (1797903259 3600 600 86400 300)
+@ SOA localhost. admin.localhost. (1797958011 3600 600 86400 300)
   NS  localhost.
-; Zona RPZ generada automaticamente por AntiPhishingRD (2026-12-22T01:34:19.139Z). No editar a mano.
+; Zona RPZ generada automaticamente por AntiPhishingRD (2026-12-22T16:46:51.646Z). No editar a mano.
 02teste.cc CNAME .
 0rder-ver1f2345.com CNAME .
 1profitdeal.com CNAME .
@@ -36,6 +36,7 @@ comerzbank-secure.com CNAME .
 cu.srijanajha.com.np CNAME .
 curlservice.com CNAME .
 d.14yaa.com CNAME .
+dl1.claudflare-gateway.net CNAME .
 domain-botnet.servehttp.com CNAME .
 downali.game.uc.cn CNAME .
 download.pocketbitcoindesktop.com CNAME .
@@ -44,6 +45,7 @@ euob.youstarsbuilding.com CNAME .
 f110e593-4567-4db4-811b-4ffa866aa185-00-2hpprl0z5sooi.reed.replit.dev CNAME .
 fb1.verify-bluecheck.cfd CNAME .
 fbetlixgee.eu CNAME .
+fileget.plumbco.co.nz CNAME .
 fransito.it.com CNAME .
 freeapphub.tech CNAME .
 frtraito.it.com CNAME .
@@ -53,6 +55,8 @@ gitea.nightcord.st CNAME .
 globalsupportupdate.top CNAME .
 hasalltalent.com CNAME .
 him-transsfer.vercel.app CNAME .
+hzxcaq-github-io.pages.dev CNAME .
+icy-lab-0431.guilherme-telecomunicacoes2024.workers.dev CNAME .
 iloveboats.st CNAME .
 instasocial.co CNAME .
 killurself1337-cdn.doxbin.mom CNAME .
@@ -76,16 +80,20 @@ pdfmun.software CNAME .
 plkupteraz643287467123.forum CNAME .
 post-info-swiss.com CNAME .
 prepstarcenter.com CNAME .
+pub-d21b4190a47f45628c828456f23dd66e.r2.dev CNAME .
 quietsurfwi.help CNAME .
 rdm.91yunma.cn CNAME .
 ryo.gamer.free CNAME .
 samiksha.com.sg CNAME .
 scooter.cozyvistany.com CNAME .
 sdufkghdfshds.cfd CNAME .
+sitegiris10.pro CNAME .
+small-morning-8be0.fsocietyandtools.workers.dev CNAME .
 societegeneral-securedaccount.fr CNAME .
 software-gateway.click CNAME .
 superats.top CNAME .
 teams-cloud.live CNAME .
+trk.kontentcloudclub.com CNAME .
 users.atw.hu CNAME .
 verifiedbadge-azex.vercel.app CNAME .
 vizyonuniversitesi.web.tr CNAME .

@@ -1,5 +1,5 @@
 # Feed de dominios bloqueados para pfSense (pfBlockerNG DNSBL) y OPNsense
-# (bloqueador de dominios de Unbound). Generado por AntiPhishingRD (2026-12-22T01:34:19.139Z).
+# (bloqueador de dominios de Unbound). Generado por AntiPhishingRD (2026-12-22T16:46:51.646Z).
 02teste.cc
 0rder-ver1f2345.com
 1profitdeal.com
@@ -34,6 +34,7 @@ comerzbank-secure.com
 cu.srijanajha.com.np
 curlservice.com
 d.14yaa.com
+dl1.claudflare-gateway.net
 domain-botnet.servehttp.com
 downali.game.uc.cn
 download.pocketbitcoindesktop.com
@@ -42,6 +43,7 @@ euob.youstarsbuilding.com
 f110e593-4567-4db4-811b-4ffa866aa185-00-2hpprl0z5sooi.reed.replit.dev
 fb1.verify-bluecheck.cfd
 fbetlixgee.eu
+fileget.plumbco.co.nz
 fransito.it.com
 freeapphub.tech
 frtraito.it.com
@@ -51,6 +53,8 @@ gitea.nightcord.st
 globalsupportupdate.top
 hasalltalent.com
 him-transsfer.vercel.app
+hzxcaq-github-io.pages.dev
+icy-lab-0431.guilherme-telecomunicacoes2024.workers.dev
 iloveboats.st
 instasocial.co
 killurself1337-cdn.doxbin.mom
@@ -74,16 +78,20 @@ pdfmun.software
 plkupteraz643287467123.forum
 post-info-swiss.com
 prepstarcenter.com
+pub-d21b4190a47f45628c828456f23dd66e.r2.dev
 quietsurfwi.help
 rdm.91yunma.cn
 ryo.gamer.free
 samiksha.com.sg
 scooter.cozyvistany.com
 sdufkghdfshds.cfd
+sitegiris10.pro
+small-morning-8be0.fsocietyandtools.workers.dev
 societegeneral-securedaccount.fr
 software-gateway.click
 superats.top
 teams-cloud.live
+trk.kontentcloudclub.com
 users.atw.hu
 verifiedbadge-azex.vercel.app
 vizyonuniversitesi.web.tr
