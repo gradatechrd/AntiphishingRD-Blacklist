@@ -1,6 +1,7 @@
 const fs = require("fs");
 const path = require("path");
 const zlib = require("zlib");
+const crypto = require("crypto");
 const { sanearUrl, urlParaVisitar } = require("./privacidad");
 const { SHARED_HOSTING_DOMAINS, trustedDomainMatch, sharedHostingMatch, soloUrlHost, runHeuristics, extractHost } = require("./heuristica");
 const revisionIA = require("./revision-ia");
@@ -11,6 +12,7 @@ const VT_KEY = process.env.VIRUSTOTAL_API_KEY || "";
 const URLSCAN_KEY = process.env.URLSCAN_API_KEY || "";
 const URLHAUS_KEY = process.env.URLHAUS_AUTH_KEY || "";
 const PHISHTANK_KEY = /^[A-Za-z0-9]{20,80}$/.test(process.env.PHISHTANK_APP_KEY || "") ? process.env.PHISHTANK_APP_KEY : "";
+const PHISHSTATS_KEY = /^[A-Za-z0-9_-]{12,200}$/.test(process.env.PHISHSTATS_API_KEY || "") ? process.env.PHISHSTATS_API_KEY : "";
 const GSB_KEY = process.env.GOOGLE_SAFE_BROWSING_KEY || "";
 const SOLO_ISSUE = /^[1-9]\d{0,8}$/.test(process.env.SOLO_ISSUE_NUMERO || "") ? process.env.SOLO_ISSUE_NUMERO : "";
 const GH_API = "https://api.github.com";
@@ -199,9 +201,10 @@ const FUENTES = [
   [/URLhaus\s*:/gi, "Base de datos de malware:"],
   [/Phishing[.\s-]?Database\s*:/gi, "Lista pública de phishing:"],
   [/PhishDestroy\s*:/gi, "Lista curada de phishing:"],
+  [/PhishStats\s*:/gi, "Reportes recientes de phishing:"],
   [/urlscan(\.io)?/gi, "un análisis en entorno aislado"],
   [/Google\s*Safe\s*Browsing\s*:/gi, "Navegación segura:"],
-  [/\b(VirusTotal|URLhaus|ThreatFox|abuse\.ch|Phishing[.\s-]?Database|PhishDestroy|destroy\.tools|OpenPhish|PhishTank|CERT[\s.-]?Polska|OpenRouter|Nemotron|NVIDIA|Qwen|Gemma|cert\.pl|Google\s*Safe\s*Browsing|Safe\s*Browsing)\b/gi, "una fuente externa"]
+  [/\b(VirusTotal|URLhaus|ThreatFox|abuse\.ch|Phishing[.\s-]?Database|PhishDestroy|destroy\.tools|OpenPhish|PhishTank|PhishStats|crt\.sh|CERT[\s.-]?Polska|OpenRouter|Nemotron|NVIDIA|Qwen|Gemma|cert\.pl|Google\s*Safe\s*Browsing|Safe\s*Browsing)\b/gi, "una fuente externa"]
 ];
 function sinFuentes(texto) {
   return FUENTES.reduce((t, [re, por]) => t.replace(re, por), String(texto == null ? "" : texto));
@@ -247,41 +250,74 @@ const detectadoPorIA = (issue) => detectadoPorServidor(issue) && tieneEtiqueta(i
 const conDeteccion = (issue) => [...detectadoPorServidor(issue) ? ["confirmado-automatico"] : [], ...detectadoPorIA(issue) ? ["confirmado-ia"] : []];
 const origenDeteccion = (issue) => detectadoPorIA(issue) ? "ia" : detectadoPorServidor(issue) ? "externa" : "";
 const motivoServidor = (origen) => origen === "ia" ? "la revisión con IA del analizador vio la página y la considera maliciosa" : "el analizador comprobó una detección externa";
-async function consultarVirusTotal(domain) {
+const VT = Object.assign({ minMotoresMaliciosos: 3, porMinuto: 1, porDia: 150, porEjecucion: 15, reservaFalsosPositivos: 5, horasMemoria: 8 }, CFG.virusTotal || {});
+const VT_FILE = "estado/antivirus.json";
+const VT_TEMPORAL = process.env.RUNNER_TEMP ? path.join(process.env.RUNNER_TEMP, "antivirus.json") : null;
+const huellaVt = (ruta) => crypto.createHash("sha256").update(ruta).digest("hex").slice(0, 16);
+let vtEstado = null, vtTurnos = [], vtRechazos = 0;
+function estadoVt() {
+  const hoy = new Date().toISOString().slice(0, 10);
+  if (!vtEstado) {
+    vtEstado = { dia: hoy, usadas: 0, vistas: {}, enEjecucion: 0 };
+    for (const archivo of [VT_FILE, VT_TEMPORAL].filter(Boolean)) {
+      try {
+        const d = JSON.parse(fs.readFileSync(archivo, "utf8"));
+        if (d.dia === hoy) vtEstado.usadas = Math.max(vtEstado.usadas, Number(d.usadas) || 0);
+        if (archivo === VT_TEMPORAL) vtEstado.enEjecucion = Number(d.enEjecucion) || 0;
+        for (const [k, v] of Object.entries(d.vistas || {})) if (v && Date.now() - v.t < VT.horasMemoria * 36e5) vtEstado.vistas[k] = v;
+      } catch (e) {
+      }
+    }
+  }
+  if (vtEstado.dia !== hoy) Object.assign(vtEstado, { dia: hoy, usadas: 0 });
+  return vtEstado;
+}
+function guardarVt() {
+  const { dia, usadas, vistas, enEjecucion } = vtEstado;
+  fs.mkdirSync(path.dirname(VT_FILE), { recursive: true });
+  fs.writeFileSync(VT_FILE, JSON.stringify({ dia, usadas, vistas }, null, 1) + "\n");
+  if (VT_TEMPORAL) fs.writeFileSync(VT_TEMPORAL, JSON.stringify({ dia, usadas, vistas, enEjecucion }));
+}
+const SIN_CUPO_VT = { disponible: false, sinCupo: true };
+async function consultarVtRuta(ruta, { falsoPositivo = false } = {}) {
   if (!VT_KEY) return { disponible: false };
+  const e = estadoVt(), clave = huellaVt(ruta), previa = e.vistas[clave];
+  if (previa && Date.now() - previa.t < (falsoPositivo ? 6e5 : VT.horasMemoria * 36e5)) return { disponible: true, malicious: previa.m, suspicious: previa.s, total: previa.n, sinAnalisis: !previa.n };
+  const reserva = falsoPositivo ? 0 : VT.reservaFalsosPositivos;
+  const tope = VT.porEjecucion * (VALIDAR_TODO ? 2 : 1) + (falsoPositivo ? VT.reservaFalsosPositivos : 0);
+  if (vtRechazos >= 2 || e.usadas >= VT.porDia - reserva || e.enEjecucion >= tope) return SIN_CUPO_VT;
+  const ahora = Date.now();
+  vtTurnos = vtTurnos.filter((t) => ahora - t < 6e4);
+  const cuando = vtTurnos.length < VT.porMinuto ? ahora : vtTurnos[vtTurnos.length - VT.porMinuto] + 6e4;
+  vtTurnos.push(cuando);
+  e.usadas++;
+  e.enEjecucion++;
+  guardarVt();
+  if (cuando > ahora) await new Promise((r) => setTimeout(r, cuando - ahora));
   try {
-    const r = await fetch(`https://www.virustotal.com/api/v3/domains/${encodeURIComponent(domain)}`, {
-      headers: { "x-apikey": VT_KEY }
-    });
-    if (!r.ok) return { disponible: false };
-    const data = await r.json();
+    const r = await fetch(`https://www.virustotal.com/api/v3/${ruta}`, { headers: { "x-apikey": VT_KEY }, signal: AbortSignal.timeout(2e4) });
+    if (r.status === 429) {
+      vtRechazos++;
+      return SIN_CUPO_VT;
+    }
+    if (r.status !== 404 && !r.ok) return { disponible: false };
+    const data = r.status === 404 ? {} : await r.json();
     const stats = data.data && data.data.attributes && data.data.attributes.last_analysis_stats || {};
-    const malicious = stats.malicious || 0;
-    const suspicious = stats.suspicious || 0;
-    const total = Object.values(stats).reduce((a, b) => a + (Number(b) || 0), 0) || 1;
-    return { disponible: true, malicious, suspicious, total, flagged: malicious >= CFG.virusTotal.minMotoresMaliciosos };
-  } catch (e) {
+    const x = { t: Date.now(), m: Number(stats.malicious) || 0, s: Number(stats.suspicious) || 0, n: Object.values(stats).reduce((a, b) => a + (Number(b) || 0), 0) };
+    e.vistas[clave] = x;
+    guardarVt();
+    return { disponible: true, malicious: x.m, suspicious: x.s, total: x.n, sinAnalisis: !x.n };
+  } catch (err) {
     return { disponible: false };
   }
 }
-async function consultarVtRuta(ruta) {
-  if (!VT_KEY) return { disponible: false };
-  try {
-    const r = await fetch(`https://www.virustotal.com/api/v3/${ruta}`, { headers: { "x-apikey": VT_KEY } });
-    if (r.status === 404) return { disponible: true, malicious: 0, suspicious: 0, total: 0, sinAnalisis: true };
-    if (!r.ok) return { disponible: false };
-    const data = await r.json();
-    const stats = data.data && data.data.attributes && data.data.attributes.last_analysis_stats || {};
-    return {
-      disponible: true,
-      malicious: Number(stats.malicious) || 0,
-      suspicious: Number(stats.suspicious) || 0,
-      total: Object.values(stats).reduce((a, b) => a + (Number(b) || 0), 0)
-    };
-  } catch (e) {
-    return { disponible: false };
-  }
+async function consultarVirusTotal(domain, opciones) {
+  const r = await consultarVtRuta(`domains/${encodeURIComponent(domain)}`, opciones);
+  if (r.sinAnalisis) return { disponible: false, sinAnalisis: true };
+  return r.disponible ? Object.assign(r, { flagged: r.malicious >= VT.minMotoresMaliciosos }) : r;
 }
+const VT_OMITIDO = { disponible: false, omitido: true };
+const textoVt = (vt) => vt.sinAnalisis ? "sin análisis previo" : vt.disponible ? `${vt.malicious}/${vt.total} lo marcan malicioso` : vt.omitido ? "no hizo falta" : vt.sinCupo ? "queda para la próxima pasada" : "no disponible";
 const EXT_BINARIO = /\.(exe|scr|msi|apk|sh|bin|elf|mips|mipsel|mpsl|arm[4-7]?|x86(_64)?|i[3-6]86|m68k|ppc|sh4|spc|dll|ps1|vbs|hta|jar|bat|cmd|lnk|iso|img)$/i;
 function senalLocal(urlCompleta, esIp) {
   try {
@@ -292,7 +328,7 @@ function senalLocal(urlCompleta, esIp) {
   }
   return null;
 }
-function reglaSoloUrl({ esIp, host, url, listasUrl, urlscan, urlhaus, vtUrl, vtIp, gsb, servidor, ia }) {
+function reglaSoloUrl({ esIp, host, url, listasUrl, urlscan, urlhaus, vtUrl, vtIp, gsb, servidor, ia, reportes }) {
   const R = Object.assign({ minVotos: 2, vtUrlMinMotores: 3, vtUrlMotoresPorSiSolos: 4, vtIpMinMotores: 5 }, CFG.soloUrl || {});
   const votos = [], apoyo = [];
   const nUrl = listasUrl ? Number(listasUrl.urlesExactas) || (listasUrl.urlExacta ? 1 : 0) : 0;
@@ -305,6 +341,7 @@ function reglaSoloUrl({ esIp, host, url, listasUrl, urlscan, urlhaus, vtUrl, vtI
   const local = url ? senalLocal(url, esIp) : null;
   if (local) apoyo.push(local);
   if (esIp && vtIp && vtIp.disponible && vtIp.malicious >= R.vtIpMinMotores) apoyo.push(`la IP tiene mala reputación (${vtIp.malicious} motores)`);
+  if (reportes && reportes.apoya) apoyo.push(TEXTO_REPORTES);
   const dominicano = /\.do$/.test(host);
   const vtDebil = !!(vtUrl && vtUrl.disponible && vtUrl.malicious >= R.vtUrlMinMotores && vtUrl.malicious < R.vtUrlMotoresPorSiSolos);
   const fuertes = votos.length - (vtDebil ? 1 : 0);
@@ -317,11 +354,11 @@ function mismoSitio(pagina, domain) {
   const d = String(pagina || "").toLowerCase().replace(/\.$/, "");
   return d === domain || d === "www." + domain || "www." + d === domain;
 }
-async function buscarUrlscanExistente(domain) {
+async function buscarUrlscanExistente(domain, dias = 30) {
   if (!dominioValido(domain)) return null;
   try {
     const headers = URLSCAN_KEY ? { "API-Key": URLSCAN_KEY } : {};
-    const consulta = encodeURIComponent(`page.domain:"${domain}" AND date:>now-30d`);
+    const consulta = encodeURIComponent(`page.domain:"${domain}" AND date:>now-${dias}d`);
     const r = await fetch(`https://urlscan.io/api/v1/search/?q=${consulta}&size=5`, { headers });
     if (!r.ok) return null;
     const data = await r.json();
@@ -354,8 +391,8 @@ async function enviarNuevoUrlscan(domain, urlCompleta, visibilidad = process.env
     return null;
   }
 }
-async function consultarUrlscan(domain, urlCompleta) {
-  let resultado = urlCompleta ? null : await buscarUrlscanExistente(domain);
+async function consultarUrlscan(domain, urlCompleta, dias) {
+  let resultado = urlCompleta ? null : await buscarUrlscanExistente(domain, dias);
   if (!resultado) resultado = await enviarNuevoUrlscan(domain, urlCompleta);
   if (!resultado) return { disponible: false };
   const overall = resultado.verdicts && resultado.verdicts.overall;
@@ -502,6 +539,35 @@ async function consultarThreatFox(termino) {
     return { disponible: false, flagged: false };
   }
 }
+const TEXTO_REPORTES = "tiene reportes de phishing de los últimos 30 días en otra base";
+let reportesRestantes = 10;
+async function consultarReportesRecientes(domain, urlCompleta) {
+  if (!PHISHSTATS_KEY || LP.reportesRecientes === false || reportesRestantes <= 0 || !hostValido(domain)) return { disponible: false, apoya: false };
+  reportesRestantes--;
+  const otro = domain.startsWith("www.") ? domain.slice(4) : `www.${domain}`;
+  const filtro = ipPublica(domain) ? `(ip,eq,${domain})` : `(host,eq,${domain})~or(host,eq,${otro})`;
+  try {
+    const r = await fetch(`https://api.phishstats.info/api/phishing?_where=${filtro}&_sort=-id&_size=100`, {
+      redirect: "error",
+      headers: { "Accept": "application/json", "X-API-Key": PHISHSTATS_KEY },
+      signal: AbortSignal.timeout(3e4)
+    });
+    if ([401, 403, 429].includes(r.status)) reportesRestantes = 0;
+    if (!r.ok) return { disponible: false, apoya: false };
+    const filas = await r.json();
+    if (!Array.isArray(filas)) return { disponible: false, apoya: false };
+    const sinWww = (h) => h.replace(/^www\./, "");
+    const clave = urlCompleta ? claveUrl(urlCompleta) : null;
+    const apoya = filas.some((f) => {
+      const k = f && claveUrl(f.url);
+      if (!k || !(Number(f.score) >= 5) || !(Date.now() - Date.parse(f.date) <= 30 * 864e5)) return false;
+      return urlCompleta ? k === clave : sinWww(k.split(/[:/?]/)[0]) === sinWww(domain);
+    });
+    return { disponible: true, apoya };
+  } catch (e) {
+    return { disponible: false, apoya: false };
+  }
+}
 async function cargarUrlsPdb() {
   if (urlsPdbCache !== null) return urlsPdbCache;
   urlsPdbCache = false;
@@ -548,7 +614,7 @@ async function rangoDeVisitas(domain) {
   const candidatos = [domain.replace(/^www\./, ""), cadena[cadena.length - 1]].map((d) => mapa.get(d)).filter(Boolean);
   return { disponible: true, rango: candidatos.length ? Math.min(...candidatos) : null };
 }
-function reglaDominio({ vt, urlscan, gsb, listas, visitas, servidor, ia }) {
+function reglaDominio({ vt, urlscan, gsb, listas, visitas, servidor, ia, reportes }) {
   const R = Object.assign({ minMotoresAntivirus: 3, motoresParaConfirmarConUnaFuente: 4 }, CFG.dominio || {});
   const motores = [];
   if (vt && vt.disponible && vt.malicious >= R.minMotoresAntivirus) motores.push(`${vt.malicious} motores antivirus lo marcan`);
@@ -563,11 +629,13 @@ function reglaDominio({ vt, urlscan, gsb, listas, visitas, servidor, ia }) {
   if (rango) return { confirma: motores.length >= 2, motores, freno: motores.length >= 2 ? null : "es un sitio muy visitado" };
   const varias = motores.length >= 2 || motores.length === 1 && enListas >= 1 || enListas >= 2;
   const indicador = !!(listas && listas.threatfox);
+  const respaldo = !!(reportes && reportes.apoya) && (motores.length >= 1 || !!(ia && ia.apoya));
   const listaFirme = enListas >= 1 && !!listas.firme;
-  const una = !!servidor || fuerte || !!(urlscan && urlscan.flagged) || indicador || listaFirme || !!(ia && (ia.bloquea || ia.apoya && (motores.length || enListas)));
+  const una = !!servidor || fuerte || !!(urlscan && urlscan.flagged) || indicador || listaFirme || !!(ia && (ia.bloquea || ia.apoya && (motores.length || enListas))) || respaldo;
   if (!varias && una && visitas && visitas.disponible === false) return { confirma: false, motores, freno: "no se pudo comprobar si es un sitio muy visitado" };
   if (servidor && !motores.length && !enListas) motores.push(motivoServidor(servidor));
   if (ia && ia.apoya) motores.push("la revisión con IA lo considera malicioso");
+  if (respaldo) motores.push(TEXTO_REPORTES);
   return { confirma: varias || una, motores, freno: null };
 }
 function cadenaDeDominio(domain) {
@@ -793,22 +861,24 @@ function guardarEstado(estado) {
   });
   fs.writeFileSync(ESTADO_FILE, JSON.stringify(ordenado, null, 2) + "\n");
 }
-function motivoParaEsperar(registro, ahora) {
+const deVigilancia = (issue) => tieneEtiqueta(issue, "vigilancia-marcas");
+const horasDeEspera = (issue) => deVigilancia(issue) ? 24 : HORAS_ENTRE_REVISIONES;
+function motivoParaEsperar(registro, ahora, horas = HORAS_ENTRE_REVISIONES) {
   if (!registro) return null;
   if (registro.vencido) return "vencido";
   const desde = Date.parse(registro.ultima || "") || 0;
-  if (ahora - desde < HORAS_ENTRE_REVISIONES * 36e5) return "reciente";
+  if (ahora - desde < horas * 36e5) return "reciente";
   return null;
 }
-function textoPendiente() {
-  return `El sistema lo vuelve a verificar solo cada ${HORAS_ENTRE_REVISIONES} horas mientras siga abierto (durante ${DIAS_MAX_REVISION} días), y lo publica en cuanto una fuente externa lo detecte.`;
+function textoPendiente(issue) {
+  return `El sistema lo vuelve a verificar solo cada ${horasDeEspera(issue)} horas mientras siga abierto (durante ${DIAS_MAX_REVISION} días), y lo publica en cuanto una fuente externa lo detecte.`;
 }
 const conRuta = (u) => u && new URL(u).pathname !== "/" ? u : void 0;
 async function pedirIA(issue, domain, url, scan, externas, yaConfirmado) {
   if (detectadoPorIA(issue)) return null;
   try {
     const heur = runHeuristics(extractHost(url || `http://${domain}/`));
-    const v = await revisionIA.revisar({ numero: issue.number, domain, url, escaneo: scan.escaneo, redirige: scan.redirigido, heur, externas, yaConfirmado });
+    const v = await revisionIA.revisar({ numero: issue.number, domain, url, escaneo: scan.escaneo, redirige: scan.redirigido, heur, externas, yaConfirmado: yaConfirmado || deVigilancia(issue) });
     if (v) console.log(`  ${revisionIA.describir(v)}`);
     return v;
   } catch (e) {
@@ -824,7 +894,7 @@ async function planificar() {
     console.log("Faltan credenciales de GitHub en el entorno, nada que hacer.");
     return;
   }
-  console.log(`Verificaciones con clave: motores antivirus ${VT_KEY ? "sí" : "NO"} · base de datos de malware ${URLHAUS_KEY ? "sí" : "NO"} · entorno aislado ${URLSCAN_KEY ? "sí" : "NO"} · navegación segura ${GSB_KEY ? "sí" : "NO"} · indicadores de amenazas ${URLHAUS_KEY ? "sí" : "NO"} · revisión con IA ${revisionIA.activa() ? "sí" : "NO"} · lista de phishing verificada por la comunidad ${PHISHTANK_KEY ? "sí" : "NO (opcional)"}`);
+  console.log(`Verificaciones con clave: motores antivirus ${VT_KEY ? "sí" : "NO"} · base de datos de malware ${URLHAUS_KEY ? "sí" : "NO"} · entorno aislado ${URLSCAN_KEY ? "sí" : "NO"} · navegación segura ${GSB_KEY ? "sí" : "NO"} · indicadores de amenazas ${URLHAUS_KEY ? "sí" : "NO"} · revisión con IA ${revisionIA.activa() ? "sí" : "NO"} · reportes recientes ${PHISHSTATS_KEY ? "sí" : "NO (opcional)"} · lista de phishing verificada por la comunidad ${PHISHTANK_KEY ? "sí" : "NO (opcional)"}`);
   const dominiosActuales = leerLista(CFG.archivos.blacklist);
   const setActual = new Set(dominiosActuales);
   const urlsActuales = new Set(CFG.archivos.blacklistUrls ? leerLista(CFG.archivos.blacklistUrls) : []);
@@ -840,7 +910,7 @@ async function planificar() {
     else huboCambiosUrls = true;
     pendientesSupabase.push([x.host ? `host=eq.${encodeURIComponent(x.host)}` : `full_url=eq.${encodeURIComponent(x.url)}`, { verdict: "safe", estado_confirmacion: "seguro" }]);
   }
-  const issues = await listaDeIssuesReportados();
+  const issues = (await listaDeIssuesReportados()).sort((a, b) => deVigilancia(a) - deVigilancia(b));
   console.log(`Issues de reporte a procesar: ${issues.length}`);
   const estado = leerEstado();
   const estadoAntes = JSON.stringify(estado);
@@ -848,10 +918,10 @@ async function planificar() {
   function saltarPorEstado(issue, domain, filtro) {
     if (issue.guardado) return false;
     const reg = estado[String(issue.number)];
-    const motivo = motivoParaEsperar(reg, ahora);
+    const motivo = motivoParaEsperar(reg, ahora, horasDeEspera(issue));
     if (motivo === "reciente") return true;
     if (motivo === "vencido") return true;
-    if (reg && ahora - (Date.parse(reg.primera || "") || ahora) > DIAS_MAX_REVISION * 864e5) {
+    if (reg && ahora - (Date.parse(reg.primera || "") || ahora) > DIAS_MAX_REVISION * (reg.falta ? 2 : 1) * 864e5) {
       reg.vencido = true;
       pendientesSupabase.push([filtro, { reportado_at: null }]);
       acciones.push({
@@ -866,6 +936,15 @@ async function planificar() {
       return true;
     }
     return false;
+  }
+  function dejarParaLuego(issue) {
+    const horas = issue.guardado ? GUARDADOS.horasEntreRevisiones : horasDeEspera(issue);
+    const ultima = Date.now() - Math.max(0, horas - 1) * 36e5;
+    const reg = issue.guardado ? historial[issue.id] : estado[String(issue.number)];
+    if (!reg) return;
+    reg.veces = Math.max(0, (Number(reg.veces) || 0) - 1);
+    reg.ultima = issue.guardado ? ultima : new Date(ultima).toISOString();
+    if (!issue.guardado) reg.falta = true;
   }
   function anotarVerificacion(issue, domain) {
     if (issue.guardado) {
@@ -999,28 +1078,31 @@ async function planificar() {
       if (saltarPorEstado(issue, domain, `full_url=eq.${encodeURIComponent(urlCompleta)}`)) continue;
       const primeraVezUrl = anotarVerificacion(issue, domain);
       console.log(`Verificando URL exacta ${urlCompleta} (${esIp ? "IP" : "hosting compartido"}: ${domain})…`);
-      const [urlscan2, urlhaus, listasUrl, vtUrl, vtIp, gsb2] = await Promise.all([
+      const [urlscan2, urlhaus, listasUrl, gsb2] = await Promise.all([
         consultarUrlscan(domain, urlCompleta),
         consultarUrlhaus(urlCompleta),
         consultarListasPublicas(domain, urlCompleta),
-        consultarVtRuta(`urls/${Buffer.from(urlCompleta).toString("base64url")}`),
-        esIp ? consultarVtRuta(`ip_addresses/${domain}`) : Promise.resolve(null),
         consultarGoogleSafeBrowsing(urlCompleta)
       ]);
       console.log(`  Listas públicas: ${textoListas(listasUrl)}`);
       console.log(`  Entorno aislado: ${urlscan2.disponible ? urlscan2.malicious ? "MALICIOSO" : "sin indicios" : "no disponible"}`);
       console.log(`  Base de datos de malware: ${urlhaus.disponible ? urlhaus.encontrado ? `URL registrada${urlhaus.enLinea ? " y activa" : ""}` : "sin coincidencias" : "no disponible"}`);
-      console.log(`  Motores antivirus (URL): ${vtUrl.disponible ? vtUrl.sinAnalisis ? "sin análisis previo" : `${vtUrl.malicious}/${vtUrl.total}` : "no disponible"}`);
-      if (esIp) console.log(`  Motores antivirus (IP): ${vtIp && vtIp.disponible ? `${vtIp.malicious}/${vtIp.total}` : "no disponible"}`);
       console.log(`  Navegación segura: ${gsb2.disponible ? gsb2.malicious ? "PELIGROSO" : "sin indicios" : "no disponible"}`);
-      const datosUrl = { esIp, host: domain, url: urlCompleta, listasUrl, urlscan: urlscan2, urlhaus, vtUrl, vtIp, gsb: gsb2, servidor: origenDeteccion(issue) };
+      const datosUrl = { esIp, host: domain, url: urlCompleta, listasUrl, urlscan: urlscan2, urlhaus, vtUrl: VT_OMITIDO, vtIp: VT_OMITIDO, gsb: gsb2, servidor: origenDeteccion(issue) };
       let regla = reglaSoloUrl(datosUrl);
+      if (!regla.confirma) regla = reglaSoloUrl(Object.assign(datosUrl, { vtUrl: await consultarVtRuta(`urls/${Buffer.from(urlCompleta).toString("base64url")}`) }));
+      if (esIp && !regla.confirma && regla.votos.length === 1) regla = reglaSoloUrl(Object.assign(datosUrl, { vtIp: await consultarVtRuta(`ip_addresses/${domain}`) }));
+      console.log(`  Motores antivirus (URL): ${textoVt(datosUrl.vtUrl)}`);
+      if (esIp) console.log(`  Motores antivirus (IP): ${textoVt(datosUrl.vtIp)}`);
       const antesIA = regla.confirma;
       const ia = await pedirIA(issue, domain, urlCompleta, urlscan2, regla.votos.length, antesIA);
       if (ia) regla = reglaSoloUrl(Object.assign(datosUrl, { ia }));
+      if (!regla.confirma && regla.votos.length === 1) regla = reglaSoloUrl(Object.assign(datosUrl, { reportes: await consultarReportesRecientes(domain, urlCompleta) }));
       const porIA = regla.confirma && (!antesIA || detectadoPorIA(issue));
       console.log(`  Regla solo URL: ${regla.votos.length} voto(s), ${regla.apoyo.length} apoyo(s) → ${regla.confirma ? "confirma" : "pendiente"}`);
       const seConfirma2 = regla.confirma;
+      const incompleta2 = !seConfirma2 && !!(datosUrl.vtUrl.sinCupo || datosUrl.vtIp.sinCupo);
+      if (incompleta2) dejarParaLuego(issue);
       if (seConfirma2) {
         urlsActuales.add(urlCompleta);
         huboCambiosUrls = true;
@@ -1042,12 +1124,12 @@ async function planificar() {
         acciones.push({
           numero: issue.number,
           comentario: [
-            "⏳ **Sin detección externa por ahora.** Ninguna fuente externa marca esta URL como maliciosa con fuerza suficiente.",
+            incompleta2 ? "⏳ **En revisión.** Se vuelve a comprobar solo." : "⏳ **Sin detección externa por ahora.** Ninguna fuente externa marca esta URL como maliciosa con fuerza suficiente.",
             ...lineasIA(ia),
             "",
             "No hace falta aprobarlo: en cuanto una fuente externa la detecte, se publica sola. Para publicarla antes, agrega la etiqueta `aprobado-manual`.",
             "",
-            textoPendiente()
+            textoPendiente(issue)
           ].join("\n"),
           actualizacion: { title: `⏳ Pendiente de revisión: ${domain}`, labels: ["reporte-dominio", "revision-manual", "solo-url", ...conDeteccion(issue)] }
         });
@@ -1066,26 +1148,29 @@ async function planificar() {
     if (saltarPorEstado(issue, domain, `host=eq.${encodeURIComponent(domain)}`)) continue;
     const primeraVez = anotarVerificacion(issue, domain);
     console.log(`Verificando ${domain}…`);
-    const [vt, urlscan, listasDom, gsb, visitas] = await Promise.all([
-      consultarVirusTotal(domain),
-      consultarUrlscan(domain, conRuta(urlCompleta)),
+    const [urlscan, listasDom, gsb, visitas] = await Promise.all([
+      consultarUrlscan(domain, conRuta(urlCompleta), deVigilancia(issue) ? 2 : 30),
       consultarListasPublicas(domain, null),
       consultarGoogleSafeBrowsing(`http://${domain}/`),
       rangoDeVisitas(domain)
     ]);
     console.log(`  Listas públicas: ${textoListas(listasDom)}`);
-    console.log(`  Motores antivirus: ${vt.disponible ? `${vt.malicious}/${vt.total} lo marcan malicioso` : "no disponible"}`);
     console.log(`  Entorno aislado: ${urlscan.disponible ? urlscan.malicious ? "MALICIOSO" : "sin indicios" : "no disponible"}`);
     console.log(`  Navegación segura: ${gsb.disponible ? gsb.malicious ? "PELIGROSO" : "sin indicios" : "no disponible"}`);
     console.log(`  Visitas: ${visitas.disponible ? visitas.rango ? `entre los ${visitas.rango} más visitados` : "no figura" : "no disponible"}`);
-    const datosDom = { vt, urlscan, gsb, listas: listasDom, visitas, servidor: origenDeteccion(issue) };
+    const datosDom = { vt: VT_OMITIDO, urlscan, gsb, listas: listasDom, visitas, servidor: origenDeteccion(issue) };
     let regla = reglaDominio(datosDom);
+    if (!regla.confirma && !listasDom.permitido && !(visitas.rango && visitas.rango <= RANGO_SOLO_MANUAL)) regla = reglaDominio(Object.assign(datosDom, { vt: await consultarVirusTotal(domain) }));
+    console.log(`  Motores antivirus: ${textoVt(datosDom.vt)}`);
     const antesIA = regla.confirma;
     const ia = listasDom.permitido || visitas.rango ? null : await pedirIA(issue, domain, urlCompleta, urlscan, regla.motores.length + listasDom.deAcuerdo, antesIA);
     if (ia) regla = reglaDominio(Object.assign(datosDom, { ia }));
+    if (!regla.confirma && !regla.freno && !visitas.rango && (regla.motores.length || ia && ia.apoya)) regla = reglaDominio(Object.assign(datosDom, { reportes: await consultarReportesRecientes(domain, null) }));
     const porIA = regla.confirma && (!antesIA || detectadoPorIA(issue));
     console.log(`  Regla de dominio: ${regla.motores.length} motor(es), ${listasDom.deAcuerdo} lista(s) → ${regla.confirma ? "confirma" : "pendiente"}`);
     const seConfirma = regla.confirma;
+    const incompleta = !seConfirma && !!datosDom.vt.sinCupo;
+    if (incompleta) dejarParaLuego(issue);
     if (seConfirma) {
       setActual.add(domain);
       huboCambios = true;
@@ -1099,12 +1184,12 @@ async function planificar() {
       acciones.push({
         numero: issue.number,
         comentario: [
-          `⏳ **No se publica por ahora.** ${regla.freno ? `Se detiene por precaución: ${regla.freno}.` : "Ninguna fuente externa lo marca como malicioso con fuerza suficiente."}`,
+          incompleta && !regla.freno ? "⏳ **En revisión.** Se vuelve a comprobar solo." : `⏳ **No se publica por ahora.** ${regla.freno ? `Se detiene por precaución: ${regla.freno}.` : "Ninguna fuente externa lo marca como malicioso con fuerza suficiente."}`,
           ...lineasIA(ia),
           "",
           "No hace falta aprobarlo: se vuelve a comprobar solo y, si la detección lo permite, se publica. Para publicarlo antes, agrega la etiqueta `aprobado-manual`.",
           "",
-          textoPendiente()
+          textoPendiente(issue)
         ].join("\n"),
         actualizacion: { title: `⏳ Pendiente de revisión: ${domain}`, labels: ["reporte-dominio", "revision-manual", ...conDeteccion(issue)] }
       });
@@ -1160,15 +1245,21 @@ async function planificar() {
       let resultados;
       if (esUrlExacta) {
         const R = Object.assign({ vtUrlMinMotores: 3 }, CFG.soloUrl || {});
-        const [vtUrl, urlscan, urlhaus, gsb] = await Promise.all([
-          consultarVtRuta(`urls/${Buffer.from(urlFP).toString("base64url")}`),
+        const [urlscan, urlhaus, gsb] = await Promise.all([
           consultarUrlscan(domain, urlFP),
           consultarUrlhaus(urlFP),
           consultarGoogleSafeBrowsing(urlFP)
         ]);
-        resultados = [Object.assign({}, vtUrl, { flagged: vtUrl.disponible && vtUrl.malicious >= R.vtUrlMinMotores }), urlscan, urlhaus, gsb];
+        const otros = [urlscan, urlhaus, gsb];
+        const vtUrl = otros.some((r) => r && r.flagged) ? VT_OMITIDO : await consultarVtRuta(`urls/${Buffer.from(urlFP).toString("base64url")}`, { falsoPositivo: true });
+        resultados = [Object.assign({}, vtUrl, { flagged: vtUrl.disponible && vtUrl.malicious >= R.vtUrlMinMotores }), ...otros];
       } else {
-        resultados = await Promise.all([consultarVirusTotal(domain), consultarUrlscan(domain), consultarGoogleSafeBrowsing(`http://${domain}/`)]);
+        const otros = await Promise.all([consultarUrlscan(domain), consultarGoogleSafeBrowsing(`http://${domain}/`)]);
+        resultados = [otros.some((r) => r && r.flagged) ? VT_OMITIDO : await consultarVirusTotal(domain, { falsoPositivo: true }), ...otros];
+      }
+      if (resultados[0].sinCupo) {
+        console.log("  Falso positivo en espera: queda para la próxima pasada.");
+        continue;
       }
       const disponibles = resultados.filter((r) => r && r.disponible);
       const siguen = disponibles.filter((r) => r.flagged);
@@ -1234,6 +1325,8 @@ async function planificar() {
   acciones.filter((a) => a.actualizacion && a.actualizacion.state === "closed").forEach((a) => {
     delete estado[String(a.numero)];
   });
+  const vigilados = new Set(issues.filter(deVigilancia).map((i) => i.number));
+  for (const a of acciones) if (vigilados.has(a.numero) && a.actualizacion && a.actualizacion.labels) a.actualizacion.labels.push("vigilancia-marcas");
   if (JSON.stringify(estado) !== estadoAntes) guardarEstado(estado);
   fs.writeFileSync(PLAN_FILE, JSON.stringify({ acciones, supabase: pendientesSupabase }, null, 2));
   console.log(`Plan de ${acciones.length} acción(es) sobre issues guardado (se aplica después de publicar).`);
@@ -1284,7 +1377,7 @@ async function resincronizar() {
   console.log(`Listas regeneradas a partir de ${dominios.length} dominio(s) y ${urls.length} URL(s) ya existentes.`);
 }
 const modo = process.argv[2] || "todo";
-if (require.main !== module) module.exports = { reglaDominio, reglaSoloUrl, depurar, motivoParaRetirar, claveUrl, elegirPendientes, mismoSitio, sinFuentes, extraerDominio, extraerUrlCompleta };
+if (require.main !== module) module.exports = { reglaDominio, reglaSoloUrl, depurar, motivoParaRetirar, claveUrl, elegirPendientes, mismoSitio, sinFuentes, extraerDominio, extraerUrlCompleta, dominioValido, esHostSoloUrl, dominioExcluidoPorPolitica, leerLista };
 else (async () => {
   try {
     if (modo === "planificar") await planificar();
