@@ -20,17 +20,40 @@
   "listasPublicas": {
     "habilitadas": true,
     "apiPhishDestroy": true,
-    "minListasDeAcuerdoSinMotores": 2,
     "indicadores": true
   },
   "soloUrl": {
     "minVotos": 2,
     "vtUrlMinMotores": 3,
+    "vtUrlMotoresPorSiSolos": 4,
     "vtIpMinMotores": 5
   },
   "dominio": {
     "minMotoresAntivirus": 3,
-    "motoresParaConfirmarConUnaFuente": 5
+    "motoresParaConfirmarConUnaFuente": 4
+  },
+  "pendientesGuardados": {
+    "minutosPorPasada": 6,
+    "minutosManual": 35,
+    "horasEntreRevisiones": 24,
+    "maxRevisiones": 7
+  },
+  "revisionIA": {
+    "modelos": [
+      "nvidia/nemotron-3.5-super-vl:free",
+      "google/gemma-4-31b-it:free",
+      "qwen/qwen3.8-27b:free",
+      "z-ai/glm-5.3:free",
+      "prime-intellect/intellect-4:free",
+      "google/gemma-4-26b-a4b-it:free",
+      "nvidia/nemotron-3-ultra-550b-a55b:free"
+    ],
+    "familias": ["nvidia/nemotron", "google/gemma", "qwen/qwen", "z-ai/glm"],
+    "acuerdo": 2,
+    "maxModelos": 3,
+    "maxIntentos": 5,
+    "maxPorDia": 900,
+    "maxPorReporte": 3
   },
   "sitiosMuyVisitados": {
     "soloManualHastaRango": 100000
