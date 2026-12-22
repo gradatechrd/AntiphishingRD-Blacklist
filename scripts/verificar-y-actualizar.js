@@ -863,6 +863,8 @@ function regenerarListasDerivadas(dominios, urlsCompletas) {
 }
 const PLAN_FILE = path.join(require("os").tmpdir(), "antiphishingrd-plan-issues.json");
 const ESTADO_FILE = "estado/revisiones-pendientes.json";
+const CORREGIDOS_FILE = "corregidos.txt";
+const dePublico = (issue) => tieneEtiqueta(issue, "reporte-publico");
 const HORAS_ENTRE_REVISIONES = Number(CFG.revisarPendientesCadaHoras ?? CFG.horasCooldownRevision) || 4;
 const DIAS_MAX_REVISION = Number(CFG.dejarDeRevisarTrasDias ?? CFG.diasParaDescartarSinConfirmar) || 7;
 function leerEstado() {
@@ -918,6 +920,8 @@ async function planificar() {
   const dominiosActuales = leerLista(CFG.archivos.blacklist);
   const setActual = new Set(dominiosActuales);
   const urlsActuales = new Set(CFG.archivos.blacklistUrls ? leerLista(CFG.archivos.blacklistUrls) : []);
+  const corregidos = new Set(leerLista(CORREGIDOS_FILE));
+  let cambioCorregidos = false;
   let huboCambios = false;
   let huboCambiosUrls = false;
   const acciones = [];
@@ -929,6 +933,10 @@ async function planificar() {
     if (x.host) huboCambios = true;
     else huboCambiosUrls = true;
     pendientesSupabase.push([x.host ? `host=eq.${encodeURIComponent(x.host)}` : `full_url=eq.${encodeURIComponent(x.url)}`, { verdict: "safe", estado_confirmacion: "seguro" }]);
+  }
+  for (const id of corregidos) {
+    if (setActual.delete(id)) huboCambios = true;
+    if (urlsActuales.delete(id)) huboCambiosUrls = true;
   }
   const issues = (await listaDeIssuesReportados()).sort((a, b) => deVigilancia(a) - deVigilancia(b));
   console.log(`Issues de reporte a procesar: ${issues.length}`);
@@ -1051,6 +1059,20 @@ async function planificar() {
     const urlBruta = extraerUrlCompleta(issue.body);
     const saneada = urlBruta ? sanearUrl(urlBruta) : null;
     const urlCompleta = saneada && urlValida(saneada.url, domain) ? saneada.url : null;
+    const idCorregido = soloUrl ? urlCompleta : domain;
+    if (corregidos.has(idCorregido)) {
+      if (!tieneAprobacionManual(issue)) {
+        pendientesSupabase.push([soloUrl ? `full_url=eq.${encodeURIComponent(urlCompleta)}` : `host=eq.${encodeURIComponent(domain)}`, { verdict: "safe", estado_confirmacion: "seguro" }]);
+        acciones.push({
+          numero: issue.number,
+          comentario: `ℹ️ **No se bloquea.** Una persona ya revisó \`${idCorregido}\` y confirmó que era un falso positivo. Si cambió y ahora es peligroso, reabre este issue con la etiqueta \`aprobado-manual\`.`,
+          actualizacion: { state: "closed", title: `ℹ️ Falso positivo confirmado: ${domain}`, labels: ["reporte-dominio", "corregido"] }
+        });
+        continue;
+      }
+      corregidos.delete(idCorregido);
+      cambioCorregidos = true;
+    }
     if (tieneAprobacionManual(issue)) {
       if (soloUrl) {
         if (!urlCompleta) {
@@ -1232,6 +1254,20 @@ async function planificar() {
     const esUrlExacta = (esHostSoloUrl(domain) || esSoloUrl(issue.body) && urlsActuales.has(urlFP)) && !!urlFP;
     const id = esUrlExacta ? urlFP : domain;
     const enLaLista = esUrlExacta ? urlsActuales.has(urlFP) : setActual.has(domain);
+    if (!enLaLista && dePublico(issue) && !(esHostSoloUrl(domain) && !urlFP)) {
+      const aprobado = tieneAprobacionManual(issue);
+      if (aprobado) {
+        corregidos.add(id);
+        cambioCorregidos = true;
+        pendientesSupabase.push([esUrlExacta ? `full_url=eq.${encodeURIComponent(urlFP)}` : `host=eq.${encodeURIComponent(domain)}`, { verdict: "safe", estado_confirmacion: "seguro" }]);
+      } else if (ahora - (Date.parse(issue.created_at || "") || ahora) < DIAS_MAX_REVISION * 864e5) continue;
+      acciones.push({
+        numero: issue.number,
+        comentario: aprobado ? `✅ **Falso positivo confirmado.** \`${id}\` no estaba en la blacklist y ya no entrará por su cuenta.` : `❌ **Descartado por falta de confirmación.** Pasaron ${DIAS_MAX_REVISION} días y nadie confirmó que \`${id}\` sea un falso positivo. No está en la blacklist.`,
+        actualizacion: { state: "closed", title: aprobado ? `✅ Falso positivo confirmado: ${domain}` : `❌ Descartado: ${domain}`, labels: ["falso-positivo", aprobado ? "corregido" : "descartado"] }
+      });
+      continue;
+    }
     if (!enLaLista) {
       acciones.push({
         numero: issue.number,
@@ -1248,7 +1284,7 @@ async function planificar() {
         acciones.push({
           numero: issue.number,
           comentario: [
-            `❌ **Descartado por falta de confirmación.** Pasaron ${DIAS_MAX_REVISION} días desde este reporte de falso positivo y al menos una fuente externa sigue marcando \`${id}\` como malicioso.`,
+            dePublico(issue) ? `❌ **Descartado por falta de confirmación.** Pasaron ${DIAS_MAX_REVISION} días y nadie confirmó que \`${id}\` sea un falso positivo.` : `❌ **Descartado por falta de confirmación.** Pasaron ${DIAS_MAX_REVISION} días desde este reporte de falso positivo y al menos una fuente externa sigue marcando \`${id}\` como malicioso.`,
             "",
             `Por precaución, \`${id}\` **sigue bloqueado**. Si estás seguro de que es un falso positivo, reabre este issue y agrégale la etiqueta \`aprobado-manual\` para forzar la remoción.`
           ].join("\n"),
@@ -1256,6 +1292,7 @@ async function planificar() {
         });
         continue;
       }
+      if (dePublico(issue) && tieneEtiqueta(issue, "revision-manual")) continue;
       const actualizado = Date.parse(issue.updated_at || "") || 0;
       if (!SOLO_ISSUE && tieneEtiqueta(issue, "revision-manual") && ahora - actualizado < HORAS_ENTRE_REVISIONES * 36e5) {
         console.log(`  Falso positivo en espera (cada ${HORAS_ENTRE_REVISIONES} h).`);
@@ -1285,6 +1322,14 @@ async function planificar() {
       const siguen = disponibles.filter((r) => r.flagged);
       const suficiente = disponibles.length >= 2 || !!(resultados[0] && resultados[0].disponible && !resultados[0].sinAnalisis);
       if (!siguen.length && !suficiente) continue;
+      if (!siguen.length && dePublico(issue)) {
+        acciones.push({
+          numero: issue.number,
+          comentario: `🔎 **Verificado de nuevo.** ${disponibles.length === 1 ? "La fuente externa consultada ya no lo marca" : `Las ${disponibles.length} fuentes externas consultadas ya no lo marcan`} como malicioso. Lo pidió un visitante del sitio, así que falta que una persona lo confirme: agrega la etiqueta \`aprobado-manual\` para quitarlo de todas las listas.`,
+          actualizacion: { title: `⏳ Falta confirmar: ${domain}`, labels: ["falso-positivo", "revision-manual"] }
+        });
+        continue;
+      }
       if (!siguen.length) {
         quitar = true;
         motivo = `🔎 **Verificado de nuevo.** Las ${disponibles.length} fuente(s) externa(s) consultada(s) ya no lo marcan como malicioso.`;
@@ -1300,6 +1345,10 @@ async function planificar() {
         });
         continue;
       }
+    }
+    if (tieneAprobacionManual(issue)) {
+      corregidos.add(id);
+      cambioCorregidos = true;
     }
     if (esUrlExacta) {
       urlsActuales.delete(urlFP);
@@ -1321,6 +1370,7 @@ async function planificar() {
       });
     }
   }
+  if (cambioCorregidos) fs.writeFileSync(CORREGIDOS_FILE, [...corregidos].sort().join("\n") + "\n");
   if (huboCambios || huboCambiosUrls) {
     regenerarListasDerivadas([...setActual], [...urlsActuales]);
     console.log("Listas regeneradas con los nuevos dominios/URLs confirmados.");
@@ -1347,6 +1397,8 @@ async function planificar() {
   });
   const vigilados = new Set(issues.filter(deVigilancia).map((i) => i.number));
   for (const a of acciones) if (vigilados.has(a.numero) && a.actualizacion && a.actualizacion.labels) a.actualizacion.labels.push("vigilancia-marcas");
+  const publicos = new Set(issuesFP.filter(dePublico).map((i) => i.number));
+  for (const a of acciones) if (publicos.has(a.numero) && a.actualizacion && a.actualizacion.labels) a.actualizacion.labels.push("reporte-publico");
   if (JSON.stringify(estado) !== estadoAntes) guardarEstado(estado);
   fs.writeFileSync(PLAN_FILE, JSON.stringify({ acciones, supabase: pendientesSupabase }, null, 2));
   console.log(`Plan de ${acciones.length} acción(es) sobre issues guardado (se aplica después de publicar).`);
