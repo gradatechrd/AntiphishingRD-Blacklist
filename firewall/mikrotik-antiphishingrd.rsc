@@ -1,4 +1,4 @@
-# Script RouterOS. Generado por AntiPhishingRD (2026-12-22T16:46:51.646Z).
+# Script RouterOS. Generado por AntiPhishingRD (2026-12-22T19:38:04.667Z).
 # Importar con: /import file-name=mikrotik-antiphishingrd.rsc
 /ip dns static
 add name=02teste.cc type=A address=0.0.0.0 comment="AntiPhishingRD"
@@ -23,6 +23,7 @@ add name=attach.66rpg.com type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=banrsserrvsasresumined.royalwebhosting.net type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=beseest.com type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=bhd-aqui-acceso-2026.weebly.com type=A address=0.0.0.0 comment="AntiPhishingRD"
+add name=bootsbase.com type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=boutique-dofus.fr type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=brenmayasociados.com type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=buathaisushi.com type=A address=0.0.0.0 comment="AntiPhishingRD"

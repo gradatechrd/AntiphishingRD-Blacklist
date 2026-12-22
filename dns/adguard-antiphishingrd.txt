@@ -1,4 +1,4 @@
-! Lista AdGuard Home (sintaxis adblock). Generado por AntiPhishingRD (2026-12-22T16:46:51.646Z).
+! Lista AdGuard Home (sintaxis adblock). Generado por AntiPhishingRD (2026-12-22T19:38:04.667Z).
 ! Agregar en Filtros > Listas de bloqueo DNS > Agregar lista de bloqueo personalizada
 ||02teste.cc^
 ||0rder-ver1f2345.com^
@@ -22,6 +22,7 @@
 ||banrsserrvsasresumined.royalwebhosting.net^
 ||beseest.com^
 ||bhd-aqui-acceso-2026.weebly.com^
+||bootsbase.com^
 ||boutique-dofus.fr^
 ||brenmayasociados.com^
 ||buathaisushi.com^
