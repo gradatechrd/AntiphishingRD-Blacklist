@@ -2,7 +2,12 @@
   "horasCooldownRevision": 4,
   "diasParaDescartarSinConfirmar": 7,
   "virusTotal": {
-    "minMotoresMaliciosos": 3
+    "minMotoresMaliciosos": 3,
+    "porMinuto": 1,
+    "porDia": 150,
+    "porEjecucion": 15,
+    "reservaFalsosPositivos": 5,
+    "horasMemoria": 8
   },
   "archivos": {
     "blacklist": "blacklist.txt",
@@ -20,7 +25,8 @@
   "listasPublicas": {
     "habilitadas": true,
     "apiPhishDestroy": true,
-    "indicadores": true
+    "indicadores": true,
+    "reportesRecientes": true
   },
   "soloUrl": {
     "minVotos": 2,
