@@ -358,6 +358,96 @@
     }
     return null;
   }
+  const ESTADO = [
+    {nombre:'Supérate', palabras:['superate']},
+    {nombre:'el Bono Navideño del Gobierno', unicos:['bononavideno','bononavidad','brisitanavidena']},
+    {nombre:'el Plan Social de la Presidencia', unicos:['plansocialpresidencia','plansocialdelapresidencia'], oficinas:['plansocial']},
+    {nombre:'SIUBEN', unicos:['siuben']},
+    {nombre:'ADESS', siglas:['adess']},
+    {nombre:'SeNaSa', siglas:['senasa']},
+    {nombre:'la Tesorería de la Seguridad Social', siglas:['tss'], oficinas:['seguridadsocial','tesoreriaseguridadsocial']},
+    {nombre:'IDOPPRIL', unicos:['idoppril']},
+    {nombre:'DIGESETT', unicos:['digesett']},
+    {nombre:'INTRANT', siglas:['intrant'], oficinas:['licencias','licenciadeconducir']},
+    {nombre:'Paso Rápido', siglas:['pasorapido']},
+    {nombre:'INPOSDOM', unicos:['inposdom']},
+    {nombre:'Aduanas', oficinas:['aduanas','aduana']},
+    {nombre:'Impuestos Internos', siglas:['impuestosinternos']},
+    {nombre:'Pasaportes', oficinas:['pasaportes','pasaporte']},
+    {nombre:'Migración', oficinas:['migracion']},
+    {nombre:'la Junta Central Electoral', siglas:['jce'], oficinas:['juntacentralelectoral']},
+    {nombre:'la Policía Nacional', oficinas:['policianacional','policia']},
+    {nombre:'la Procuraduría', oficinas:['procuraduria']},
+    {nombre:'el Ministerio de Educación', siglas:['minerd'], oficinas:['ministeriodeeducacion']},
+    {nombre:'el Ministerio de Trabajo', oficinas:['ministeriodetrabajo']},
+    {nombre:'el Ministerio de Salud Pública', oficinas:['saludpublica','ministeriodesalud']},
+    {nombre:'INABIE', unicos:['inabie']},
+    {nombre:'INFOTEP', unicos:['infotep']},
+    {nombre:'INDOTEL', siglas:['indotel']},
+    {nombre:'Pro Consumidor', siglas:['proconsumidor']},
+    {nombre:'PROMESE/CAL', siglas:['promesecal','promese']},
+    {nombre:'INAPA', siglas:['inapa']},
+    {nombre:'CAASD', siglas:['caasd']},
+    {nombre:'el Banco Agrícola', siglas:['bagricola'], oficinas:['bancoagricola']},
+    {nombre:'la Presidencia', oficinas:['presidencia']},
+    {nombre:'el Gobierno dominicano', oficinas:['gobierno']}
+  ];
+  const DEL_PAIS = ['rd','dominicana','dominicano','republicadominicana','repdom','gobdo','govdo'];
+  const AYUDA_DIRECTA = ['bono','bonos','subsidio','subsidios','tarjeta','tarjetas','cedula','consulta','consultas','consultar','beneficiario','beneficiarios','navideno','navidena'];
+  const TRAMITE = AYUDA_DIRECTA.concat(['ayuda','ayudas','beca','becas','beneficio','beneficios','incentivo','incentivos','navidad','registro','registrar','registrate','inscripcion',
+    'inscribete','solicitud','solicitar','solicita','multa','multas','pago','pagos','pagar','cobro','cobrar','retiro','retirar','dinero','verificar','verifica','verificacion','validar',
+    'renovar','renovacion','cita','citas','activar','activacion','reclamar','reclama','actualizar','deuda','factura','afiliado','afiliados','afiliacion','licencia','licencias']);
+  const RELLENO = ['mi','tu','su','el','la','los','de','del','por','para','con','en','linea','enlinea','online','app','web','portal','programa','plan','social','sociales','sistema','oficial','nuevo','nueva','servicio','servicios'];
+  const VOCABULARIO = [...new Set(DEL_PAIS.concat(TRAMITE, RELLENO, ['gob','gov','gobierno','presidencia']))].sort((a, b) => b.length - a.length);
+  const PAIS_HISPANO = /\.(ar|bo|cl|cr|cu|ec|es|gt|hn|mx|ni|pa|pe|py|sv|uy|ve|com\.co)$/;
+  function enPalabras(texto){
+    const visto = new Map();
+    const sigue = i => {
+      if(i === texto.length) return [];
+      if(visto.has(i)) return visto.get(i);
+      let r = null;
+      const num = /^\d+/.exec(texto.slice(i));
+      if(num) r = sigue(i + num[0].length);
+      else for(const p of VOCABULARIO){
+        if(!texto.startsWith(p, i)) continue;
+        const resto = sigue(i + p.length);
+        if(resto){ r = [p].concat(resto); break; }
+      }
+      visto.set(i, r);
+      return r;
+    };
+    return sigue(0);
+  }
+  const deNombre = n => (n.startsWith('el ') ? 'del ' + n.slice(3) : 'de ' + n);
+  function nombraAlEstado(texto, otraSenal){
+    const partes = texto.split('.').concat(texto).map(t => t.replace(/[^a-z0-9]/g, '')).filter(t => t && t.length <= 100);
+    for(const t of partes){
+      const tiene = (lista, ps) => ps.some(p => lista.includes(p));
+      const salida = (nombre, clave, ps) => ({nombre, clave, gancho: tiene(TRAMITE, ps) || tiene(['gob','gov','gobdo','govdo'], ps)});
+      for(const e of ESTADO){
+        for(const [grupo, claves] of [['unicos', e.unicos], ['siglas', e.siglas], ['palabras', e.palabras], ['oficinas', e.oficinas]]){
+          for(const k of claves || []){
+            const i = t.indexOf(k);
+            if(i < 0) continue;
+            const antes = enPalabras(t.slice(0, i)), despues = enPalabras(t.slice(i + k.length));
+            const ps = (antes || []).concat(despues || []);
+            if(grupo === 'unicos') return salida(e.nombre, k, ps);
+            if(!antes || !despues) continue;
+            const pais = tiene(DEL_PAIS, ps), gob = tiene(['gob','gov'], ps);
+            if(grupo === 'siglas' && (pais || gob || tiene(TRAMITE, ps))) return salida(e.nombre, k, ps);
+            if(grupo === 'palabras' && (pais || gob || tiene(AYUDA_DIRECTA, ps))) return salida(e.nombre, k, ps);
+            if(grupo === 'oficinas' && (pais || gob) && (otraSenal || tiene(TRAMITE, ps) || tiene(['gob','gov','gobdo','govdo'], ps))) return salida(e.nombre, k, ps);
+          }
+        }
+      }
+      const ps = enPalabras(t);
+      if(!ps) continue;
+      const ayuda = ps.find(p => /^(bonos?|subsidios?|ayudas?|becas?)$/.test(p));
+      if(ayuda && tiene(['gob','gov','gobdo','govdo'], ps)) return {nombre: 'una ayuda del Gobierno', clave: ayuda, gancho: true};
+      if(ayuda && /^(bono|subsidio)/.test(ayuda) && tiene(DEL_PAIS, ps) && otraSenal) return {nombre: 'una ayuda del Gobierno', clave: ayuda, gancho: false};
+    }
+    return null;
+  }
   const GOBIERNO_EXTRANJERO = /\.(gov|mil|edu)$|\.(gob|gov|gouv|edu|ac|go|mil)\.[a-z]{2}$/;
   const RE_EJECUTABLE = /\.(exe|scr|msi|apk|apks|xapk|sh|elf|mips|mipsel|mpsl|arm[4-7]?|m68k|ppc|sh4|spc|ps1|vbs|hta|jar|bat|cmd|lnk|iso|img|dmg|pkg)$/i;
   const esIpPrivada = h => /^(10|127|0)\.|^192\.168\.|^169\.254\.|^172\.(1[6-9]|2\d|3[01])\.|^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(h);
@@ -431,6 +521,11 @@
         }
         if(mejor) marcaHit = {b: mejor.b, clave: mejor.clave, tipo: mejor.corta && !wordHost && !/-/.test(propio) && tldRiesgo < 2 && (!plataforma || mejor.muyCorta) ? 'parecida' : 'typo'};
       }
+      if((!marcaHit || marcaHit.tipo === 'generica' || marcaHit.tipo === 'parecida') && !PAIS_HISPANO.test(host)){
+        const sinTld = t => (plataforma ? t : t.replace(/\.[^.]+$/, ''));
+        const e = nombraAlEstado(sinTld(esq), palabraClave || !!plataforma) || (esqSust !== esq && nombraAlEstado(sinTld(esqSust), true));
+        if(e) marcaHit = {b: {nombre: e.nombre, estado: true, gancho: e.gancho, oficiales: []}, clave: e.clave, tipo: 'mencion'};
+      }
       if(esIdn){
         const enganosa = propioUni.split('.').some(etiquetaEnganosa);
         if(enganosa || (marcaHit && marcaHit.tipo !== 'generica' && marcaHit.tipo !== 'parecida')){
@@ -440,13 +535,18 @@
       if(marcaHit){
         const oficial = marcaHit.b.oficiales[0];
         const {clave, tipo, b} = marcaHit;
-        if(tipo === 'typo') add(35, `Se parece mucho a “${clave}” (${b.nombre}), pero no es igual. El sitio oficial es ${oficial}.`, 'Typosquatting de marca');
+        if(b.estado){
+          add(28, `Usa el nombre ${deNombre(b.nombre)}, pero no es un sitio del Estado: los oficiales terminan en .gob.do o .gov.do.`, 'Typosquatting de marca');
+          if(b.gancho && !wordHost) add(10, 'Junta ese nombre con una ayuda, un pago o un trámite: así se arman las páginas falsas de bonos y multas.', 'Palabra de urgencia');
+        }
+        else if(tipo === 'typo') add(35, `Se parece mucho a “${clave}” (${b.nombre}), pero no es igual. El sitio oficial es ${oficial}.`, 'Typosquatting de marca');
         else if(tipo === 'mencion') add(28, `Usa el nombre de ${b.nombre}, pero no es su dominio oficial (${oficial}).`, 'Typosquatting de marca');
         else if(tipo === 'parecida') add(8, `Se escribe casi igual que “${clave}”. Si esperabas a ${b.nombre}, su sitio oficial es ${oficial}.`, 'Typosquatting de marca');
         else add(8, `Contiene la palabra “${clave}”, que coincide con ${b.nombre}. Su sitio oficial es ${oficial}.`, 'Typosquatting de marca');
       }
       const trampa = BRANDS.flatMap(b => b.oficiales).find(o => (`.${propio}`).includes(`.${o}.`) || (plataforma && propio.replace(/-/g, '.').includes(o)));
       if(trampa) add(30, `Pone “${trampa}” al principio para parecer el sitio oficial, pero el dominio real es ${plataforma ? host : registrable}.`, 'Typosquatting de marca');
+      else if(/(gob|gov)[.-]?do[.-]/.test(propio + (plataforma ? '.' : ''))) add(30, `Lleva “gob.do” dentro del nombre para parecer un sitio del Estado, pero el dominio real es ${plataforma ? host : registrable}.`, 'Typosquatting de marca');
     }
     const imita = !!marcaHit && (marcaHit.tipo === 'typo' || marcaHit.tipo === 'mencion');
     if(esIdn && !findings.some(f => f.cat === 'Homógrafo / punycode')){
@@ -467,7 +567,8 @@
       if(imita && (wordHost || wordPath) && tldRiesgo) add(18, 'Junta el nombre de una marca, una palabra de urgencia y una extensión riesgosa: así se arma la mayoría de las páginas falsas.', 'Typosquatting de marca');
       if(plataforma && !imita && ruta.length > 1){
         const b = BRANDS.find(x => x.claves.some(k => ruta.split(/[\/._-]+/).includes(k)));
-        if(b) add(20, `Es una página gratuita en ${plataforma} que usa el nombre de ${b.nombre} en su dirección.`, 'Hosting instantáneo sospechoso');
+        const e = b || ruta.split('/').slice(0, 10).map(t => nombraAlEstado(esqueleto(t.replace(/\./g, '-')), true)).find(Boolean);
+        if(e) add(20, `Es una página gratuita en ${plataforma} que usa el nombre ${deNombre(e.nombre)} en su dirección.`, 'Hosting instantáneo sospechoso');
       }
     }
     const randomLabel = conocido || esIp || (plataforma && NOMBRE_AL_AZAR_NORMAL.includes(plataforma)) || GOBIERNO_EXTRANJERO.test(host) ? null : propio.split('.').find(l => {
@@ -495,5 +596,11 @@
     const paraRevision = !ipPrivada && !conocido && (findings.some(f => CATS_REVISION.includes(f.cat) && f.pts >= 20) || score >= 25);
     return {score, findings, reasons, categories, registrable, unicode: esIdn ? unicode : null, oficialDe, paraRevision};
   }
-  return {SHORTENERS, DR_OFFICIAL, TRUSTED_DOMAINS, SHARED_HOSTING_DOMAINS, SOLO_URL_DOMAINS, BRANDS, matchSufijo, trustedDomainMatch, sharedHostingMatch, soloUrlHost, esOficialRD, dominioRegistrable, hostAUnicode, extractHost, isIpHost, esDominioValido, pareceCorreo, sanearUrl, ocultarTokens, listaTipos, runHeuristics, puntosPorAntiguedad};
+  const APOYO = {desde: 50, suma: 15, independientes: ['vt', 'virustotal', 'urlhaus', 'indicadores', 'ia']};
+  function puntajeConApoyo(puntajes, apoya){
+    if(!apoya || puntajes.some(([, p]) => p >= 65)) return 0;
+    const m = Math.max(0, ...puntajes.filter(([f]) => APOYO.independientes.includes(f)).map(([, p]) => p));
+    return m >= APOYO.desde ? m + APOYO.suma : 0;
+  }
+  return {nombraAlEstado, SHORTENERS, DR_OFFICIAL, TRUSTED_DOMAINS, SHARED_HOSTING_DOMAINS, SOLO_URL_DOMAINS, BRANDS, matchSufijo, trustedDomainMatch, sharedHostingMatch, soloUrlHost, esOficialRD, dominioRegistrable, hostAUnicode, extractHost, isIpHost, esDominioValido, pareceCorreo, sanearUrl, ocultarTokens, listaTipos, runHeuristics, puntosPorAntiguedad, puntajeConApoyo};
 });
