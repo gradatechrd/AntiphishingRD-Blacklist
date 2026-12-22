@@ -1,7 +1,7 @@
 $TTL 300
-@ SOA localhost. admin.localhost. (1797968284 3600 600 86400 300)
+@ SOA localhost. admin.localhost. (1797968336 3600 600 86400 300)
   NS  localhost.
-; Zona RPZ generada automaticamente por AntiPhishingRD (2026-12-22T19:38:04.667Z). No editar a mano.
+; Zona RPZ generada automaticamente por AntiPhishingRD (2026-12-22T19:38:56.326Z). No editar a mano.
 02teste.cc CNAME .
 0rder-ver1f2345.com CNAME .
 1profitdeal.com CNAME .
@@ -88,6 +88,7 @@ ryo.gamer.free CNAME .
 samiksha.com.sg CNAME .
 scooter.cozyvistany.com CNAME .
 sdufkghdfshds.cfd CNAME .
+serenaenergia.online CNAME .
 sitegiris10.pro CNAME .
 small-morning-8be0.fsocietyandtools.workers.dev CNAME .
 societegeneral-securedaccount.fr CNAME .
