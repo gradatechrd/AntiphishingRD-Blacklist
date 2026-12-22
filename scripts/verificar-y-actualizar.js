@@ -9,6 +9,7 @@ const [OWNER, REPO] = (process.env.GITHUB_REPOSITORY || "").split("/");
 const VT_KEY = process.env.VIRUSTOTAL_API_KEY || "";
 const URLSCAN_KEY = process.env.URLSCAN_API_KEY || "";
 const URLHAUS_KEY = process.env.URLHAUS_AUTH_KEY || "";
+const PHISHTANK_KEY = /^[A-Za-z0-9]{20,80}$/.test(process.env.PHISHTANK_APP_KEY || "") ? process.env.PHISHTANK_APP_KEY : "";
 const GSB_KEY = process.env.GOOGLE_SAFE_BROWSING_KEY || "";
 const SOLO_ISSUE = /^[1-9]\d{0,8}$/.test(process.env.SOLO_ISSUE_NUMERO || "") ? process.env.SOLO_ISSUE_NUMERO : "";
 const GH_API = "https://api.github.com";
@@ -139,7 +140,7 @@ const FUENTES = [
   [/PhishDestroy\s*:/gi, "Lista curada de phishing:"],
   [/urlscan(\.io)?/gi, "un análisis en entorno aislado"],
   [/Google\s*Safe\s*Browsing\s*:/gi, "Navegación segura:"],
-  [/\b(VirusTotal|URLhaus|abuse\.ch|Phishing[.\s-]?Database|PhishDestroy|destroy\.tools|Google\s*Safe\s*Browsing|Safe\s*Browsing)\b/gi, "una fuente externa"]
+  [/\b(VirusTotal|URLhaus|ThreatFox|abuse\.ch|Phishing[.\s-]?Database|PhishDestroy|destroy\.tools|OpenPhish|PhishTank|CERT[\s.-]?Polska|cert\.pl|Google\s*Safe\s*Browsing|Safe\s*Browsing)\b/gi, "una fuente externa"]
 ];
 function sinFuentes(texto) {
   return FUENTES.reduce((t, [re, por]) => t.replace(re, por), String(texto == null ? "" : texto));
@@ -226,7 +227,9 @@ function senalLocal(urlCompleta, esIp) {
 function reglaSoloUrl({ esIp, host, url, listasUrl, urlscan, urlhaus, vtUrl, vtIp, gsb }) {
   const R = Object.assign({ minVotos: 2, vtUrlMinMotores: 3, vtIpMinMotores: 5 }, CFG.soloUrl || {});
   const votos = [], apoyo = [];
-  if (listasUrl && listasUrl.urlExacta) votos.push("figura en una lista pública de URLs de phishing");
+  const nUrl = listasUrl ? Number(listasUrl.urlesExactas) || (listasUrl.urlExacta ? 1 : 0) : 0;
+  if (nUrl >= 1) votos.push("figura en una lista pública de URLs de phishing o malware");
+  if (nUrl >= 2) votos.push("una base de indicadores de amenazas la tiene registrada con confianza alta");
   if (urlscan && urlscan.flagged) votos.push("un análisis en entorno aislado la clasificó como maliciosa");
   if (urlhaus && urlhaus.flagged) votos.push("está registrada en una base de datos de distribución de malware");
   if (vtUrl && vtUrl.disponible && vtUrl.malicious >= R.vtUrlMinMotores) votos.push(`${vtUrl.malicious} motores antivirus marcan la URL exacta`);
@@ -330,13 +333,13 @@ async function consultarGoogleSafeBrowsing(urlCompleta) {
   }
 }
 const LP = CFG.listasPublicas || {};
-const RAW_PDB = "https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/master/";
+const RAW_PDB = "https://phish.co.za/latest/";
 const RAW_PD = "https://raw.githubusercontent.com/phishdestroy/destroylist/main/";
 const SLD_GENERICO = /^(com|net|org|gob|gov|edu|mil|web|art|sld|co|ac|or|ne|go|nom|info)\.[a-z]{2}$/;
 let listasCache = null;
 let urlsPdbCache = null;
 async function descargarTexto(url, maxBytes) {
-  const r = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(18e4) });
+  const r = await fetch(url, { redirect: "follow", signal: AbortSignal.timeout(18e4) });
   if (!r.ok) throw new Error(`HTTP ${r.status} en ${url}`);
   const t = await r.text();
   if (t.length > maxBytes) throw new Error(`demasiado grande: ${url}`);
@@ -364,7 +367,7 @@ function claveUrl(valor) {
 }
 async function cargarListas() {
   if (listasCache) return listasCache;
-  listasCache = { pdb: null, pd: null, permitidos: new Set() };
+  listasCache = { pdb: null, pd: null, cert: null, op: null, pt: null, permitidos: new Set() };
   if (LP.habilitadas === false) return listasCache;
   const intentar = async (nombre, fn) => {
     try {
@@ -376,11 +379,55 @@ async function cargarListas() {
   };
   listasCache.pdb = await intentar("de phishing A", async () => conjuntoDeDominios(await descargarTexto(RAW_PDB + "phishing-domains-ACTIVE.txt", 1e8), 5e4));
   listasCache.pd = await intentar("de phishing B", async () => conjuntoDeDominios(await descargarTexto(RAW_PD + "list.txt", 5e7), 2e4));
+  listasCache.cert = await intentar("de phishing C", async () => conjuntoDeDominios(await descargarTexto("https://hole.cert.pl/domains/v2/domains.txt", 5e7), 1e3));
+  listasCache.op = await intentar("de URLs de phishing B", async () => urlsYHosts((await descargarTexto("https://raw.githubusercontent.com/openphish/public_feed/refs/heads/main/feed.txt", 2e7)).split("\n"), 50));
+  if (PHISHTANK_KEY) listasCache.pt = await intentar("de URLs de phishing C", async () => urlsYHosts(await descargarCsvGz(`https://data.phishtank.com/data/${PHISHTANK_KEY}/online-valid.csv.gz`), 1e3));
   const permitidos = await intentar("de sitios permitidos", async () => JSON.parse(await descargarTexto(RAW_PD + "allow/allowlist.json", 1e7)));
   if (Array.isArray(permitidos)) permitidos.forEach((x) => {
     if (typeof x === "string") listasCache.permitidos.add(x.trim().toLowerCase());
   });
   return listasCache;
+}
+function urlsYHosts(lineas, minimo) {
+  const urls = new Set(), hosts = new Set();
+  for (const l of lineas) {
+    const k = claveUrl(l);
+    if (!k) continue;
+    urls.add(k);
+    const h = new URL(String(l).trim()).hostname.toLowerCase().replace(/\.$/, "");
+    if (dominioValido(h) && !esHostSoloUrl(h)) hosts.add(h);
+  }
+  if (urls.size < minimo) throw new Error(`lista incompleta (${urls.size} entradas)`);
+  return { urls, hosts };
+}
+async function descargarCsvGz(url) {
+  const r = await fetch(url, { redirect: "follow", headers: { "User-Agent": "phishtank/antiphishingrd" }, signal: AbortSignal.timeout(18e4) });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  const texto = zlib.gunzipSync(Buffer.from(await r.arrayBuffer()), { maxOutputLength: 3e8 }).toString("utf8");
+  return texto.split("\n").slice(1).map((l) => {
+    const m = /^\d+,("(?:[^"]|"")*"|[^,]*)/.exec(l);
+    return m ? m[1].replace(/^"|"$/g, "").replace(/""/g, '"') : "";
+  });
+}
+async function consultarThreatFox(termino) {
+  if (!URLHAUS_KEY || !termino || LP.indicadores === false) return { disponible: false, flagged: false };
+  try {
+    const r = await fetch("https://threatfox-api.abuse.ch/api/v1/", {
+      method: "POST",
+      redirect: "error",
+      headers: { "Auth-Key": URLHAUS_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ query: "search_ioc", search_term: termino, exact_match: true }),
+      signal: AbortSignal.timeout(15e3)
+    });
+    if (!r.ok) return { disponible: false, flagged: false };
+    const d = await r.json();
+    if (d.query_status === "no_result") return { disponible: true, flagged: false };
+    if (d.query_status !== "ok" || !Array.isArray(d.data)) return { disponible: false, flagged: false };
+    const fuertes = d.data.filter((x) => x && String(x.ioc).toLowerCase() === String(termino).toLowerCase() && Number(x.confidence_level) >= 75);
+    return { disponible: true, flagged: fuertes.length > 0 };
+  } catch (e) {
+    return { disponible: false, flagged: false };
+  }
 }
 async function cargarUrlsPdb() {
   if (urlsPdbCache !== null) return urlsPdbCache;
@@ -434,6 +481,7 @@ function reglaDominio({ vt, urlscan, gsb, listas, visitas }) {
   if (vt && vt.disponible && vt.malicious >= R.minMotoresAntivirus) motores.push(`${vt.malicious} motores antivirus lo marcan`);
   if (urlscan && urlscan.flagged) motores.push("un análisis en entorno aislado lo clasificó como malicioso");
   if (gsb && gsb.flagged) motores.push("un servicio de navegación segura lo marca como peligroso");
+  if (listas && listas.threatfox && !listas.permitido) motores.push("una base de indicadores de amenazas lo tiene registrado con confianza alta");
   const enListas = listas && !listas.permitido && !listas.dominicano ? listas.deAcuerdo : 0;
   const fuerte = !!(vt && vt.disponible && vt.malicious >= R.motoresParaConfirmarConUnaFuente) || !!(gsb && gsb.flagged);
   const rango = visitas && visitas.rango;
@@ -469,36 +517,39 @@ async function consultarPhishDestroyApi(domain) {
 async function consultarListasPublicas(domain, urlCompleta) {
   const L = await cargarListas();
   const dominicano = /\.do$/.test(domain);
+  const k = urlCompleta ? claveUrl(urlCompleta) : null;
+  const urlsPdb = urlCompleta ? await cargarUrlsPdb() : null;
+  const tfUrl = urlCompleta ? await consultarThreatFox(urlCompleta) : null;
+  const enAgregadas = !!k && (!!(urlsPdb && urlsPdb.has(k)) || !!(L.op && L.op.urls.has(k)) || !!(L.pt && L.pt.urls.has(k)));
+  const urlesExactas = (enAgregadas ? 1 : 0) + (tfUrl && tfUrl.flagged ? 1 : 0);
+  const base = { dominicano, permitido: false, phishingdb: false, phishdestroy: false, certpl: false, openphish: false, phishtank: false, threatfox: false, urlExacta: urlesExactas > 0, urlesExactas };
   if (ipPublica(domain)) {
-    const res2 = { dominicano: false, permitido: false, phishingdb: false, phishdestroy: false, urlExacta: false, deAcuerdo: 0 };
-    if (urlCompleta) {
-      const urls = await cargarUrlsPdb();
-      const k = claveUrl(urlCompleta);
-      res2.urlExacta = !!(urls && k && urls.has(k));
-    }
-    return res2;
+    base.deAcuerdo = 0;
+    return base;
   }
   const permitido = L.permitidos.has(domain);
   const cadena = esHostingCompartido(domain) ? [domain] : cadenaDeDominio(domain);
   const api = permitido ? null : await consultarPhishDestroyApi(domain);
-  const res = { dominicano, permitido: permitido || !!(api && api.permitido), phishingdb: false, phishdestroy: false, urlExacta: false };
+  const res = Object.assign(base, { permitido: permitido || !!(api && api.permitido) });
   if (!res.permitido) {
     res.phishingdb = !!(L.pdb && cadena.some((d) => L.pdb.has(d)));
     res.phishdestroy = !!(L.pd && cadena.some((d) => L.pd.has(d)) || api && api.amenaza);
+    res.certpl = !!(L.cert && cadena.some((d) => L.cert.has(d)));
+    res.openphish = !!(L.op && L.op.hosts.has(domain));
+    res.phishtank = !!(L.pt && L.pt.hosts.has(domain));
+    if (!esHostSoloUrl(domain)) res.threatfox = (await consultarThreatFox(domain)).flagged;
   }
-  if (urlCompleta) {
-    const urls = await cargarUrlsPdb();
-    const k = claveUrl(urlCompleta);
-    res.urlExacta = !!(urls && k && urls.has(k));
-  }
-  res.deAcuerdo = (res.phishingdb ? 1 : 0) + (res.phishdestroy ? 1 : 0);
+  res.deAcuerdo = (res.phishingdb || res.openphish || res.phishtank ? 1 : 0) + (res.phishdestroy ? 1 : 0) + (res.certpl ? 1 : 0);
   return res;
 }
 function textoListas(l) {
   const n = [];
   if (l.phishingdb) n.push("lista pública de dominios de phishing");
   if (l.phishdestroy) n.push("lista curada de dominios de phishing");
-  if (l.urlExacta) n.push("lista pública de URLs de phishing (URL exacta)");
+  if (l.certpl) n.push("lista de un equipo nacional de respuesta a incidentes");
+  if (l.openphish || l.phishtank) n.push(`lista pública de páginas de phishing activas${l.openphish && l.phishtank ? " (2)" : ""}`);
+  if (l.threatfox) n.push("base de indicadores de amenazas");
+  if (l.urlExacta) n.push(`lista de URLs de phishing o malware (URL exacta${l.urlesExactas > 1 ? `, ${l.urlesExactas} listas` : ""})`);
   return n.length ? n.join(", ") : "ninguna";
 }
 function leerLista(nombreArchivo) {
@@ -677,7 +728,7 @@ async function planificar() {
     console.log("Faltan credenciales de GitHub en el entorno, nada que hacer.");
     return;
   }
-  console.log(`Verificaciones con clave: motores antivirus ${VT_KEY ? "sí" : "NO"} · base de datos de malware ${URLHAUS_KEY ? "sí" : "NO"} · entorno aislado ${URLSCAN_KEY ? "sí" : "NO"} · navegación segura ${GSB_KEY ? "sí" : "NO"}`);
+  console.log(`Verificaciones con clave: motores antivirus ${VT_KEY ? "sí" : "NO"} · base de datos de malware ${URLHAUS_KEY ? "sí" : "NO"} · entorno aislado ${URLSCAN_KEY ? "sí" : "NO"} · navegación segura ${GSB_KEY ? "sí" : "NO"} · indicadores de amenazas ${URLHAUS_KEY ? "sí" : "NO"} · lista de phishing verificada por la comunidad ${PHISHTANK_KEY ? "sí" : "NO (opcional)"}`);
   const dominiosActuales = leerLista(CFG.archivos.blacklist);
   const setActual = new Set(dominiosActuales);
   const urlsActuales = new Set(CFG.archivos.blacklistUrls ? leerLista(CFG.archivos.blacklistUrls) : []);
@@ -685,23 +736,9 @@ async function planificar() {
   let huboCambiosUrls = false;
   const acciones = [];
   const pendientesSupabase = [];
-  for (const u of [...urlsActuales]) {
-    let host;
-    try {
-      host = new URL(u).hostname.toLowerCase();
-    } catch (e) {
-      continue;
-    }
-    if (!esHostingCompartido(host) || esHostSoloUrl(host)) continue;
-    urlsActuales.delete(u);
-    huboCambiosUrls = true;
-    if (!dominioValido(host) || esDominioDeConfianza(host) || dominioExcluidoPorPolitica(host)) continue;
-    if (!setActual.has(host)) {
-      setActual.add(host);
-      huboCambios = true;
-      console.log(`Plataforma con subdominio propio: se bloquea ${host} completo (antes solo la URL).`);
-    }
-  }
+  const pasados = pasarPlataformasADominio(setActual, urlsActuales);
+  if (pasados.urls) huboCambiosUrls = true;
+  if (pasados.dominios) huboCambios = true;
   for (const x of depurar(setActual, urlsActuales)) {
     if (x.host) huboCambios = true;
     else huboCambiosUrls = true;
@@ -1057,10 +1094,32 @@ async function aplicarPlan() {
   fs.unlinkSync(PLAN_FILE);
   console.log(`${acciones.length} acción(es) aplicadas sobre issues de GitHub.`);
 }
+function pasarPlataformasADominio(dominios, urls) {
+  const cambios = { dominios: 0, urls: 0 };
+  for (const u of [...urls]) {
+    let host;
+    try {
+      host = new URL(u).hostname.toLowerCase();
+    } catch (e) {
+      continue;
+    }
+    if (!esHostingCompartido(host) || esHostSoloUrl(host)) continue;
+    urls.delete(u);
+    cambios.urls++;
+    if (!dominioValido(host) || esDominioDeConfianza(host) || dominioExcluidoPorPolitica(host)) continue;
+    if (!dominios.has(host)) {
+      dominios.add(host);
+      cambios.dominios++;
+      console.log(`Plataforma con subdominio propio: se bloquea ${host} completo (antes solo la URL).`);
+    }
+  }
+  return cambios;
+}
 async function resincronizar() {
   const dominios = leerLista(CFG.archivos.blacklist);
   const urls = CFG.archivos.blacklistUrls ? leerLista(CFG.archivos.blacklistUrls) : [];
   const setDominios = new Set(dominios.map((d) => d.toLowerCase())), setUrls = new Set(urls);
+  pasarPlataformasADominio(setDominios, setUrls);
   depurar(setDominios, setUrls);
   regenerarListasDerivadas([...setDominios], [...setUrls]);
   console.log(`Listas regeneradas a partir de ${dominios.length} dominio(s) y ${urls.length} URL(s) ya existentes.`);
