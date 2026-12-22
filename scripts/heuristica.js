@@ -103,7 +103,9 @@
     'cloudfront.net', 'mediafire.com', 'mega.nz', 'archive.org', 'jsdelivr.net', 'unpkg.com', 'sourceforge.net', 'wetransfer.com', 'catbox.moe', 'gofile.io', 'volces.com', 'aliyuncs.com', 'myqcloud.com',
     'forms.office.com', 'jotform.com', 'typeform.com', 'linktr.ee', 't.me', '0zz0.com', 'oraclecloud.com','digitaloceanspaces.com','backblazeb2.com','wasabisys.com', 'lynk.id','mez.ink','taplink.cc','beacons.ai','bio.link'
   ,
-    'duckdns.org','ddns.net','hopto.org','zapto.org','sytes.net','servehttp.com','dynv6.net','trycloudflare.com','strikingly.com','webnode.page','jimdosite.com','hostingersite.com','wixstudio.com'];
+    'duckdns.org','ddns.net','hopto.org','zapto.org','sytes.net','servehttp.com','dynv6.net','trycloudflare.com','strikingly.com','webnode.page','jimdosite.com','hostingersite.com','wixstudio.com',
+    'anondns.net','cloudns.cl','ddnsking.com','gleeze.com','gotdns.ch','kozow.com','linkpc.net','myftp.biz','mywire.org','publicvm.com','webredirect.org','myq-see.com','accesscam.org','16mb.com','1apps.com','atwebpages.com','c1.biz','esy.es','hol.es','ueuo.com','sportsontheweb.net','medianewsonline.com','doodlekit.com','kiwibox.com','hostingerapp.com','bubbleapps.io','csb.app','pantheonsite.io','pythonanywhere.com','frge.io','appdomain.cloud','mykajabi.com','myportfolio.com','mystrikingly.com','weeblysite.com','getresponsepages.com','constantcontactpages.com','clickfunnels.com','tumblr.com','website.yandexcloud.net',
+    'azureedge.net','azurestaticapps.net','firebaseio.com','dropboxapi.com','cdn.shopify.com','airtable.com','tally.so','doc.clickup.com','docs.zoho.com','larksuite.com','create.piktochart.com','hipdf.com','imgbb.com','paste.ee','hastebin.com','anonfiles.com','dropmefiles.com','filetransfer.io','tmpfiles.org','ufile.io','sendspace.com','mydrive.ch','usrfiles.com','spideroak.com','ws.onehub.com','share.sender.net','public.3.basecamp.com','webhook.site'];
   const SUFIJOS_DOBLES = ['com.do','gob.do','gov.do','org.do','net.do','edu.do','sld.do','web.do','art.do','mil.do',
     'co.uk','org.uk','com.br','com.mx','com.co','com.ar','com.pe','com.ve','com.ec','com.pa','co.cr','com.gt','com.sv','com.hn','com.ni','com.pr','com.es','com.au','co.jp'];
   function matchSufijo(host, lista){ return lista.find(d => host === d || host.endsWith('.' + d)) || null; }
@@ -126,7 +128,8 @@
     'mediafire.com','mega.nz','archive.org','jsdelivr.net','unpkg.com','sourceforge.net','wetransfer.com','catbox.moe','gofile.io','volces.com','aliyuncs.com','myqcloud.com',
     'forms.office.com','jotform.com','typeform.com','linktr.ee','t.me','0zz0.com',
     'oraclecloud.com','digitaloceanspaces.com','backblazeb2.com','wasabisys.com',
-    'lynk.id','mez.ink','taplink.cc','beacons.ai','bio.link'];
+    'lynk.id','mez.ink','taplink.cc','beacons.ai','bio.link',
+    'azureedge.net','azurestaticapps.net','firebaseio.com','dropboxapi.com','cdn.shopify.com','airtable.com','tally.so','doc.clickup.com','docs.zoho.com','larksuite.com','create.piktochart.com','hipdf.com','imgbb.com','paste.ee','hastebin.com','anonfiles.com','dropmefiles.com','filetransfer.io','tmpfiles.org','ufile.io','sendspace.com','mydrive.ch','usrfiles.com','spideroak.com','ws.onehub.com','share.sender.net','public.3.basecamp.com','webhook.site'];
   function soloUrlHost(host){
     if(isIpHost(host) || matchSufijo(host, SOLO_URL_DOMAINS) || matchSufijo(host, SHORTENERS)) return true;
     const raiz = sharedHostingMatch(host);
