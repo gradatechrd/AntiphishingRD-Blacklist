@@ -17,6 +17,7 @@ on:
         default: 'procesar'
         options:
           - procesar
+          - validar-pendientes
           - resincronizar
 
 permissions: {}
@@ -41,9 +42,11 @@ jobs:
       URLHAUS_AUTH_KEY: ${{ secrets.URLHAUS_AUTH_KEY }}
       GOOGLE_SAFE_BROWSING_KEY: ${{ secrets.GOOGLE_SAFE_BROWSING_KEY }}
       PHISHTANK_APP_KEY: ${{ secrets.PHISHTANK_APP_KEY }}
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
       URLSCAN_VISIBILIDAD: private
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      VALIDAR_PENDIENTES: ${{ github.event.inputs.accion == 'validar-pendientes' && 'si' || 'no' }}
       SOLO_ISSUE_NUMERO: ${{ github.event.inputs.solo_issue || (github.event.issue && github.event.issue.number) || '' }}
     steps:
       - name: Descargar el repositorio
