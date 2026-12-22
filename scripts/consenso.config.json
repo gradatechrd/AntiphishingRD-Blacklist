@@ -20,7 +20,8 @@
   "listasPublicas": {
     "habilitadas": true,
     "apiPhishDestroy": true,
-    "minListasDeAcuerdoSinMotores": 2
+    "minListasDeAcuerdoSinMotores": 2,
+    "indicadores": true
   },
   "soloUrl": {
     "minVotos": 2,
