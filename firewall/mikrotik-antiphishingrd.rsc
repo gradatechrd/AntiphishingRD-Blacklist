@@ -1,4 +1,4 @@
-# Script RouterOS. Generado por AntiPhishingRD (2026-12-22T19:38:56.326Z).
+# Script RouterOS. Generado por AntiPhishingRD (2026-12-22T20:08:42.182Z).
 # Importar con: /import file-name=mikrotik-antiphishingrd.rsc
 /ip dns static
 add name=02teste.cc type=A address=0.0.0.0 comment="AntiPhishingRD"
@@ -68,6 +68,7 @@ add name=lumecasaeluz.top type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=lvdlm.buzz type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=mail.avicennaalliedhealthinstitute.org type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=mail.quietsurfwi.help type=A address=0.0.0.0 comment="AntiPhishingRD"
+add name=mail.verification-amaz0n-u8aw2.162-222-205-219.cpanel.site type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=multass.top type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=new-click-app-99.surge.sh type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=nextside.cfd type=A address=0.0.0.0 comment="AntiPhishingRD"
