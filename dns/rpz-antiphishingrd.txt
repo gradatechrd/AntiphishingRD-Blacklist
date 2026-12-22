@@ -1,7 +1,7 @@
 $TTL 300
-@ SOA localhost. admin.localhost. (1797970122 3600 600 86400 300)
+@ SOA localhost. admin.localhost. (1797970212 3600 600 86400 300)
   NS  localhost.
-; Zona RPZ generada automaticamente por AntiPhishingRD (2026-12-22T20:08:42.182Z). No editar a mano.
+; Zona RPZ generada automaticamente por AntiPhishingRD (2026-12-22T20:10:12.316Z). No editar a mano.
 02teste.cc CNAME .
 0rder-ver1f2345.com CNAME .
 1profitdeal.com CNAME .
@@ -21,6 +21,7 @@ api.cdn22.net CNAME .
 app.cliente30horas.pro CNAME .
 areyouready.co.za CNAME .
 attach.66rpg.com CNAME .
+autoferia2026.shop CNAME .
 banrsserrvsasresumined.royalwebhosting.net CNAME .
 beseest.com CNAME .
 bhd-aqui-acceso-2026.weebly.com CNAME .
