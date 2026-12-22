@@ -243,7 +243,10 @@ function tieneAprobacionManual(issue) {
 function detectadoPorServidor(issue) {
   return tieneEtiqueta(issue, "confirmado-automatico");
 }
-const conDeteccion = (issue) => detectadoPorServidor(issue) ? ["confirmado-automatico"] : [];
+const detectadoPorIA = (issue) => detectadoPorServidor(issue) && tieneEtiqueta(issue, "confirmado-ia");
+const conDeteccion = (issue) => [...detectadoPorServidor(issue) ? ["confirmado-automatico"] : [], ...detectadoPorIA(issue) ? ["confirmado-ia"] : []];
+const origenDeteccion = (issue) => detectadoPorIA(issue) ? "ia" : detectadoPorServidor(issue) ? "externa" : "";
+const motivoServidor = (origen) => origen === "ia" ? "la revisión con IA del analizador vio la página y la considera maliciosa" : "el analizador comprobó una detección externa";
 async function consultarVirusTotal(domain) {
   if (!VT_KEY) return { disponible: false };
   try {
@@ -305,7 +308,7 @@ function reglaSoloUrl({ esIp, host, url, listasUrl, urlscan, urlhaus, vtUrl, vtI
   const dominicano = /\.do$/.test(host);
   const vtDebil = !!(vtUrl && vtUrl.disponible && vtUrl.malicious >= R.vtUrlMinMotores && vtUrl.malicious < R.vtUrlMotoresPorSiSolos);
   const fuertes = votos.length - (vtDebil ? 1 : 0);
-  if (servidor) votos.push("el analizador la detectó como maliciosa en una fuente externa");
+  if (servidor) votos.push(motivoServidor(servidor));
   if (ia && ia.apoya) (ia.bloquea ? votos : apoyo).push("la revisión con IA la considera maliciosa");
   const confirma = !dominicano && (!!servidor || !!(ia && ia.bloquea) || fuertes >= 1 || votos.length >= R.minVotos || votos.length === 1 && apoyo.length >= 1);
   return { confirma, votos, apoyo };
@@ -563,7 +566,7 @@ function reglaDominio({ vt, urlscan, gsb, listas, visitas, servidor, ia }) {
   const listaFirme = enListas >= 1 && !!listas.firme;
   const una = !!servidor || fuerte || !!(urlscan && urlscan.flagged) || indicador || listaFirme || !!(ia && (ia.bloquea || ia.apoya && (motores.length || enListas)));
   if (!varias && una && visitas && visitas.disponible === false) return { confirma: false, motores, freno: "no se pudo comprobar si es un sitio muy visitado" };
-  if (servidor && !motores.length && !enListas) motores.push("el analizador lo detectó como malicioso en una fuente externa");
+  if (servidor && !motores.length && !enListas) motores.push(motivoServidor(servidor));
   if (ia && ia.apoya) motores.push("la revisión con IA lo considera malicioso");
   return { confirma: varias || una, motores, freno: null };
 }
@@ -802,6 +805,7 @@ function textoPendiente() {
 }
 const conRuta = (u) => u && new URL(u).pathname !== "/" ? u : void 0;
 async function pedirIA(issue, domain, url, scan, externas, yaConfirmado) {
+  if (detectadoPorIA(issue)) return null;
   try {
     const heur = runHeuristics(extractHost(url || `http://${domain}/`));
     const v = await revisionIA.revisar({ numero: issue.number, domain, url, escaneo: scan.escaneo, redirige: scan.redirigido, heur, externas, yaConfirmado });
@@ -1009,12 +1013,12 @@ async function planificar() {
       console.log(`  Motores antivirus (URL): ${vtUrl.disponible ? vtUrl.sinAnalisis ? "sin análisis previo" : `${vtUrl.malicious}/${vtUrl.total}` : "no disponible"}`);
       if (esIp) console.log(`  Motores antivirus (IP): ${vtIp && vtIp.disponible ? `${vtIp.malicious}/${vtIp.total}` : "no disponible"}`);
       console.log(`  Navegación segura: ${gsb2.disponible ? gsb2.malicious ? "PELIGROSO" : "sin indicios" : "no disponible"}`);
-      const datosUrl = { esIp, host: domain, url: urlCompleta, listasUrl, urlscan: urlscan2, urlhaus, vtUrl, vtIp, gsb: gsb2, servidor: detectadoPorServidor(issue) };
+      const datosUrl = { esIp, host: domain, url: urlCompleta, listasUrl, urlscan: urlscan2, urlhaus, vtUrl, vtIp, gsb: gsb2, servidor: origenDeteccion(issue) };
       let regla = reglaSoloUrl(datosUrl);
       const antesIA = regla.confirma;
       const ia = await pedirIA(issue, domain, urlCompleta, urlscan2, regla.votos.length, antesIA);
       if (ia) regla = reglaSoloUrl(Object.assign(datosUrl, { ia }));
-      const porIA = regla.confirma && !antesIA;
+      const porIA = regla.confirma && (!antesIA || detectadoPorIA(issue));
       console.log(`  Regla solo URL: ${regla.votos.length} voto(s), ${regla.apoyo.length} apoyo(s) → ${regla.confirma ? "confirma" : "pendiente"}`);
       const seConfirma2 = regla.confirma;
       if (seConfirma2) {
@@ -1074,12 +1078,12 @@ async function planificar() {
     console.log(`  Entorno aislado: ${urlscan.disponible ? urlscan.malicious ? "MALICIOSO" : "sin indicios" : "no disponible"}`);
     console.log(`  Navegación segura: ${gsb.disponible ? gsb.malicious ? "PELIGROSO" : "sin indicios" : "no disponible"}`);
     console.log(`  Visitas: ${visitas.disponible ? visitas.rango ? `entre los ${visitas.rango} más visitados` : "no figura" : "no disponible"}`);
-    const datosDom = { vt, urlscan, gsb, listas: listasDom, visitas, servidor: detectadoPorServidor(issue) };
+    const datosDom = { vt, urlscan, gsb, listas: listasDom, visitas, servidor: origenDeteccion(issue) };
     let regla = reglaDominio(datosDom);
     const antesIA = regla.confirma;
     const ia = listasDom.permitido || visitas.rango ? null : await pedirIA(issue, domain, urlCompleta, urlscan, regla.motores.length + listasDom.deAcuerdo, antesIA);
     if (ia) regla = reglaDominio(Object.assign(datosDom, { ia }));
-    const porIA = regla.confirma && !antesIA;
+    const porIA = regla.confirma && (!antesIA || detectadoPorIA(issue));
     console.log(`  Regla de dominio: ${regla.motores.length} motor(es), ${listasDom.deAcuerdo} lista(s) → ${regla.confirma ? "confirma" : "pendiente"}`);
     const seConfirma = regla.confirma;
     if (seConfirma) {
