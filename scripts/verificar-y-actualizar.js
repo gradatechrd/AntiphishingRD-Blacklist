@@ -3,7 +3,7 @@ const path = require("path");
 const zlib = require("zlib");
 const crypto = require("crypto");
 const { sanearUrl, urlParaVisitar } = require("./privacidad");
-const { SHARED_HOSTING_DOMAINS, trustedDomainMatch, sharedHostingMatch, soloUrlHost, runHeuristics, extractHost } = require("./heuristica");
+const { SHARED_HOSTING_DOMAINS, SOLO_URL_DOMAINS, SHORTENERS, trustedDomainMatch, sharedHostingMatch, soloUrlHost, runHeuristics, extractHost } = require("./heuristica");
 const revisionIA = require("./revision-ia");
 const CFG = JSON.parse(fs.readFileSync(path.join(__dirname, "consenso.config.json"), "utf8"));
 const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
@@ -744,6 +744,25 @@ function depurar(dominios, urls) {
   retirados.forEach((x) => console.log(`Se retira de las listas: ${x.host || x.url} (${x.motivo})`));
   return retirados;
 }
+const PLATAFORMAS_RAIZ = new Set([...SHARED_HOSTING_DOMAINS, ...SOLO_URL_DOMAINS, ...SHORTENERS]);
+function sinSubdominiosRepetidos(dominios) {
+  const todos = new Set(dominios);
+  return dominios.filter((d) => {
+    const partes = d.split(".");
+    for (let i = 1; i < partes.length - 1; i++) if (todos.has(partes.slice(i).join("."))) return false;
+    return true;
+  });
+}
+function urlParaFirewall(u) {
+  const x = new URL(u);
+  const host = x.hostname.toLowerCase().replace(/\.$/, "");
+  const ruta = x.pathname + x.search;
+  // Sin ruta, la entrada bloquearía la plataforma completa y no una página.
+  if (ruta === "/" && PLATAFORMAS_RAIZ.has(host.replace(/^www\./, ""))) return null;
+  const entrada = host + ruta;
+  // "*" y "^" son comodines en PAN-OS: una URL que los traiga ampliaría el bloqueo.
+  return entrada.length > 255 || /[*^]/.test(entrada) ? null : entrada;
+}
 function regenerarListasDerivadas(dominios, urlsCompletas) {
   const invalidos = dominios.filter((d) => !dominioValido(d));
   if (invalidos.length) console.log(`Descartados por formato inválido (no se publican): ${invalidos.length}`);
@@ -767,7 +786,7 @@ function regenerarListasDerivadas(dominios, urlsCompletas) {
     `@ SOA localhost. admin.localhost. (${Math.floor(Date.now() / 1e3)} 3600 600 86400 300)`,
     `  NS  localhost.`,
     `; Zona RPZ generada automaticamente por AntiPhishingRD (${fecha}). No editar a mano.`,
-    ...ordenados.map((d) => `${d} CNAME .`),
+    ...ordenados.flatMap((d) => [`${d} CNAME .`, `*.${d} CNAME .`]),
     ""
   ].join("\n");
   fs.writeFileSync(CFG.archivos.dnsRpz, rpz);
@@ -810,11 +829,15 @@ function regenerarListasDerivadas(dominios, urlsCompletas) {
     ""
   ].join("\n");
   fs.writeFileSync(CFG.archivos.firewall, fw);
+  const archivoSubdominios = CFG.archivos.subdominios || "firewall/dominios-y-subdominios.txt";
+  asegurarCarpeta(archivoSubdominios);
+  fs.writeFileSync(archivoSubdominios, ordenados.flatMap((d) => [d, `*.${d}`]).join("\n") + "\n");
   asegurarCarpeta(CFG.archivos.mikrotik);
   const mikrotik = [
     `# Script RouterOS. Generado por AntiPhishingRD (${fecha}).`,
     `# Importar con: /import file-name=mikrotik-antiphishingrd.rsc`,
     `/ip dns static`,
+    `remove [find comment="AntiPhishingRD"]`,
     ...ordenados.map((d) => `add name=${d} type=A address=0.0.0.0 comment="AntiPhishingRD"`),
     ""
   ].join("\n");
@@ -824,21 +847,18 @@ function regenerarListasDerivadas(dominios, urlsCompletas) {
     `# ACL dstdomain para Squid. Generado por AntiPhishingRD (${fecha}).`,
     `# En squid.conf: acl antiphishingrd dstdomain "/ruta/a/este/archivo"`,
     `#                http_access deny antiphishingrd`,
-    ...ordenados.map((d) => `.${d}`),
+    ...sinSubdominiosRepetidos(ordenados).map((d) => `.${d}`),
     ""
   ].join("\n");
   fs.writeFileSync(CFG.archivos.squid, squid);
   if (CFG.archivos.blacklistUrls) {
     const urlsOrdenadas = [...new Set(urlsCompletas || [])].sort();
     asegurarCarpeta(CFG.archivos.blacklistUrls);
-    const urlsTxt = [
-      `# URLs exactas confirmadas como maliciosas en plataformas de hosting`,
-      `# compartido (no se bloquea el dominio completo). Generado por`,
-      `# AntiPhishingRD (${fecha}). Una URL por línea.`,
-      ...urlsOrdenadas,
-      ""
-    ].join("\n");
-    fs.writeFileSync(CFG.archivos.blacklistUrls, urlsTxt);
+    fs.writeFileSync(CFG.archivos.blacklistUrls, urlsOrdenadas.join("\n") + "\n");
+    const archivoUrlsFirewall = CFG.archivos.urlsSinProtocolo || "firewall/urls-sin-protocolo.txt";
+    asegurarCarpeta(archivoUrlsFirewall);
+    const entradas = [...new Set(urlsOrdenadas.map(urlParaFirewall).filter(Boolean))].sort();
+    fs.writeFileSync(archivoUrlsFirewall, entradas.join("\n") + "\n");
   }
 }
 const PLAN_FILE = path.join(require("os").tmpdir(), "antiphishingrd-plan-issues.json");
@@ -1377,7 +1397,7 @@ async function resincronizar() {
   console.log(`Listas regeneradas a partir de ${dominios.length} dominio(s) y ${urls.length} URL(s) ya existentes.`);
 }
 const modo = process.argv[2] || "todo";
-if (require.main !== module) module.exports = { reglaDominio, reglaSoloUrl, depurar, motivoParaRetirar, claveUrl, elegirPendientes, mismoSitio, sinFuentes, extraerDominio, extraerUrlCompleta, dominioValido, esHostSoloUrl, dominioExcluidoPorPolitica, leerLista };
+if (require.main !== module) module.exports = { regenerarListasDerivadas, sinSubdominiosRepetidos, urlParaFirewall, reglaDominio, reglaSoloUrl, depurar, motivoParaRetirar, claveUrl, elegirPendientes, mismoSitio, sinFuentes, extraerDominio, extraerUrlCompleta, dominioValido, esHostSoloUrl, dominioExcluidoPorPolitica, leerLista };
 else (async () => {
   try {
     if (modo === "planificar") await planificar();
