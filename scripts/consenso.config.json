@@ -17,6 +17,8 @@
     "adguard": "dns/adguard-antiphishingrd.txt",
     "dnsmasq": "dns/dnsmasq-antiphishingrd.conf",
     "firewall": "firewall/pfsense-alias.txt",
+    "subdominios": "firewall/dominios-y-subdominios.txt",
+    "urlsSinProtocolo": "firewall/urls-sin-protocolo.txt",
     "mikrotik": "firewall/mikrotik-antiphishingrd.rsc",
     "squid": "firewall/squid-antiphishingrd.acl",
     "blacklistUrls": "urls-exactas.txt"
