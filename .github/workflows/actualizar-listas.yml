@@ -18,6 +18,7 @@ on:
         options:
           - procesar
           - validar-pendientes
+          - vigilar-marcas
           - resincronizar
 
 permissions: {}
@@ -42,11 +43,13 @@ jobs:
       URLHAUS_AUTH_KEY: ${{ secrets.URLHAUS_AUTH_KEY }}
       GOOGLE_SAFE_BROWSING_KEY: ${{ secrets.GOOGLE_SAFE_BROWSING_KEY }}
       PHISHTANK_APP_KEY: ${{ secrets.PHISHTANK_APP_KEY }}
+      PHISHSTATS_API_KEY: ${{ secrets.PHISHSTATS_API_KEY }}
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
       URLSCAN_VISIBILIDAD: private
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       VALIDAR_PENDIENTES: ${{ github.event.inputs.accion == 'validar-pendientes' && 'si' || 'no' }}
+      VIGILAR_TODO: ${{ github.event.inputs.accion == 'vigilar-marcas' && 'si' || 'no' }}
       SOLO_ISSUE_NUMERO: ${{ github.event.inputs.solo_issue || (github.event.issue && github.event.issue.number) || '' }}
     steps:
       - name: Descargar el repositorio
@@ -56,6 +59,12 @@ jobs:
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22'
+
+      - name: Buscar sitios nuevos que imitan a marcas dominicanas
+        if: github.event_name != 'issues' && github.event.inputs.accion != 'resincronizar'
+        continue-on-error: true
+        timeout-minutes: 20
+        run: node scripts/vigilancia-marcas.js buscar
 
       - name: Verificar dominios, regenerar listas y publicar
         if: github.event.inputs.accion != 'resincronizar'
@@ -92,6 +101,11 @@ jobs:
       - name: Comentar y cerrar los issues ya publicados
         if: success() && github.event.inputs.accion != 'resincronizar'
         run: node scripts/verificar-y-actualizar.js aplicar
+
+      - name: Abrir los reportes de la vigilancia de marcas
+        if: success() && github.event_name != 'issues' && github.event.inputs.accion != 'resincronizar'
+        continue-on-error: true
+        run: node scripts/vigilancia-marcas.js reportar
 
       - name: Resincronizar listas derivadas (después de una edición manual)
         if: github.event.inputs.accion == 'resincronizar'
