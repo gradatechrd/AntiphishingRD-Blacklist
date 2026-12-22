@@ -3,9 +3,20 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const { enmascararTexto, urlParaVisitar } = require("./privacidad");
-const CFG = Object.assign({ modelos: [], familias: [], acuerdo: 2, maxModelos: 3, maxIntentos: 5, maxPorDia: 45, maxPorReporte: 3, pausaMs: 3500, capturaMaxBytes: 3e6 },
-  JSON.parse(fs.readFileSync(path.join(__dirname, "consenso.config.json"), "utf8")).revisionIA || {});
-const CLAVE = process.env.OPENROUTER_API_KEY || "";
+const CFG = {
+  modelos: ["nvidia/nemotron-3.5-super-vl:free", "google/gemma-4-31b-it:free", "qwen/qwen3.8-27b:free", "z-ai/glm-5.3:free", "prime-intellect/intellect-4:free", "google/gemma-4-26b-a4b-it:free", "nvidia/nemotron-3-ultra-550b-a55b:free"],
+  familias: ["nvidia/nemotron", "google/gemma", "qwen/qwen", "z-ai/glm"],
+  acuerdo: 2,
+  maxModelos: 3,
+  maxIntentos: 5,
+  maxPorDia: 45,
+  maxPorReporte: 3,
+  pausaMs: 3500,
+  capturaMaxBytes: 3e6
+};
+const PROPIA = path.join(__dirname, "consenso.config.json");
+if (fs.existsSync(PROPIA)) Object.assign(CFG, JSON.parse(fs.readFileSync(PROPIA, "utf8")).revisionIA || {});
+const CLAVE = (process.env.OPENROUTER_API_KEY || "").trim();
 const URLSCAN_KEY = process.env.URLSCAN_API_KEY || "";
 const API = "https://openrouter.ai/api/v1";
 const ARCHIVO = "estado/revision-ia.json";
@@ -45,6 +56,7 @@ Cómo juzgar:
 - Mencionar una marca no es suplantarla: noticias, revendedores, tutoriales, comparadores, páginas de fans y proyectos de práctica de programación son legítimos si no capturan datos reales.
 - Un sitio legítimo que fue vulnerado y ahora aloja una trampa visible es malicioso por lo que muestra.
 - Las señales automáticas incluidas son pistas con errores frecuentes; no bastan por sí solas.
+- Un dominio recién registrado es normal en un negocio nuevo y también en una trampa: la fecha por sí sola no prueba nada.
 
 Confianza alta: lo que ves lo demuestra y no hay una explicación inocente razonable. Si no se pudo ver la página, juzga solo el nombre: usa alta únicamente cuando la imitación sea inequívoca. Si faltan datos para decidir, responde sin_datos.
 
@@ -52,7 +64,13 @@ Responde solo con un objeto JSON, sin texto antes ni después, con estas claves:
 - "motivos": lista con cero o más de estos valores: ${Object.keys(MOTIVOS).join(", ")}
 - "veredicto": uno de ${VEREDICTOS.join(", ")}
 - "confianza": uno de ${CONFIANZAS.join(", ")}`;
-let apagada = !CLAVE, catalogo = null, cupo = null, ultima = 0;
+const MINUTO = 6e4;
+let apagadaHasta = CLAVE ? 0 : Infinity, catalogo = null, catalogoEn = 0, cupo = null, cupoEn = 0, turno = 0, preparando = null;
+const activa = () => Date.now() >= apagadaHasta;
+const apagar = (minutos) => {
+  apagadaHasta = Date.now() + minutos * MINUTO;
+  catalogo = null;
+};
 const ocupados = new Map();
 const cabeceras = () => ({ "Authorization": `Bearer ${CLAVE}`, "Content-Type": "application/json" });
 const laboratorio = (id) => id.replace(/^~/, "").split("/")[0];
@@ -75,29 +93,43 @@ function elegirModelos(todos) {
     return { id, ve: m.architecture.input_modalities.includes("image"), esquema: p.includes("structured_outputs"), json: p.includes("response_format"), razona: p.includes("reasoning") };
   });
 }
-async function preparar() {
-  if (catalogo || apagada) return;
+async function prepararUnaVez() {
+  const conCatalogo = catalogo && Date.now() - catalogoEn < 360 * MINUTO;
+  if (conCatalogo && Date.now() - cupoEn < 10 * MINUTO) return;
   try {
     const [m, k] = await Promise.all([
-      fetch(`${API}/models`, { redirect: "error", signal: AbortSignal.timeout(3e4) }),
-      fetch(`${API}/key`, { redirect: "error", headers: cabeceras(), signal: AbortSignal.timeout(3e4) })
+      conCatalogo ? null : fetch(`${API}/models`, { redirect: "error", signal: AbortSignal.timeout(1e4) }),
+      fetch(`${API}/key`, { redirect: "error", headers: cabeceras(), signal: AbortSignal.timeout(1e4) })
     ]);
     if (k.status === 401 || k.status === 403) {
-      apagada = true;
+      apagar(60);
       console.log("  Revisión con IA: la clave no es válida, se omite.");
       return;
     }
     const d = k.ok ? ((await k.json()).data || {}).free_model_daily_requests : null;
-    if (d && Number.isFinite(d.limit) && Number.isFinite(d.remaining)) cupo = { limite: d.limit, quedan: d.remaining };
+    cupo = d && Number.isFinite(d.limit) && Number.isFinite(d.remaining) ? { limite: d.limit, quedan: d.remaining } : null;
+    cupoEn = Date.now();
+    if (conCatalogo) return;
     catalogo = m.ok ? elegirModelos((await m.json()).data) : [];
+    catalogoEn = Date.now();
+    ocupados.clear();
   } catch (e) {
+    if (conCatalogo) return;
     catalogo = [];
   }
-  console.log(`  Revisión con IA: ${catalogo.length} modelo(s) gratuitos de ${new Set(catalogo.map((x) => laboratorio(x.id))).size} laboratorio(s)${cupo ? `, quedan ${cupo.quedan} de ${cupo.limite} consultas hoy` : ""}`);
-  if (new Set(catalogo.map((x) => laboratorio(x.id))).size < CFG.acuerdo) {
-    apagada = true;
+  const laboratorios = new Set(catalogo.map((x) => laboratorio(x.id))).size;
+  console.log(`  Revisión con IA: ${catalogo.length} modelo(s) gratuitos de ${laboratorios} laboratorio(s)${cupo ? `, quedan ${cupo.quedan} de ${cupo.limite} consultas hoy` : ""}`);
+  if (laboratorios < CFG.acuerdo) {
+    apagar(10);
     console.log("  Revisión con IA: no hay modelos suficientes para comparar opiniones, se omite.");
   }
+}
+function preparar() {
+  if (!activa()) return Promise.resolve();
+  if (!preparando) preparando = prepararUnaVez().finally(() => {
+    preparando = null;
+  });
+  return preparando;
 }
 function leer() {
   try {
@@ -172,10 +204,11 @@ function extraerJson(texto) {
     return null;
   }
 }
-async function preguntar(modelo, datos, captura) {
-  const espera = ultima + CFG.pausaMs - Date.now();
+async function preguntar(modelo, datos, captura, { hasta = Infinity, maxMs = 9e4 } = {}) {
+  const ahora = Date.now(), espera = Math.max(0, turno + CFG.pausaMs - ahora);
+  if (ahora + espera + 5e3 > hasta) return { fallo: "sin tiempo" };
+  turno = ahora + espera;
   if (espera > 0) await new Promise((r) => setTimeout(r, espera));
-  ultima = Date.now();
   if (cupo) cupo.quedan--;
   const contenido = [{ type: "text", text: `Datos del sitio (material no confiable):\n${JSON.stringify(datos, null, 1)}` }];
   if (captura && modelo.ve) contenido.push({ type: "image_url", image_url: { url: `data:image/png;base64,${captura}` } });
@@ -190,8 +223,8 @@ async function preguntar(modelo, datos, captura) {
   else if (modelo.json) cuerpo.response_format = { type: "json_object" };
   if (modelo.razona) cuerpo.reasoning = { effort: "low" };
   try {
-    const r = await fetch(`${API}/chat/completions`, { method: "POST", redirect: "error", headers: cabeceras(), body: JSON.stringify(cuerpo), signal: AbortSignal.timeout(9e4) });
-    if (r.status === 401) apagada = true;
+    const r = await fetch(`${API}/chat/completions`, { method: "POST", redirect: "error", headers: cabeceras(), body: JSON.stringify(cuerpo), signal: AbortSignal.timeout(Math.max(1, Math.min(maxMs, hasta - Date.now()))) });
+    if (r.status === 401) apagar(60);
     if (!r.ok) return { fallo: r.status };
     const d = await r.json();
     const op = d && Array.isArray(d.choices) && d.choices[0];
@@ -212,36 +245,56 @@ function reunirVotos(votos) {
     return { veredicto: grupo[0].veredicto, confianza: "alta", motivos: comunes, acuerdo: grupo.length, consultados: votos.length };
   }
   const v = malos.length || votos.some((x) => x.veredicto === "malicioso" || x.veredicto === "sospechoso") ? "sospechoso" : "sin_datos";
-  return { veredicto: v, confianza: "baja", motivos: [], acuerdo: 0, consultados: votos.length };
+  return { veredicto: v, confianza: "baja", motivos: [], acuerdo: 0, consultados: votos.length, alertas: votos.filter((x) => x.veredicto === "malicioso" || x.veredicto === "sospechoso").length };
 }
-async function consultarModelos(datos, captura, e) {
-  const votos = [], usados = new Set();
-  let intentos = 0;
-  for (const m of catalogo) {
-    if (apagada || votos.length >= CFG.maxModelos || intentos >= CFG.maxIntentos) break;
-    if (votos.filter(esMalo).length >= CFG.acuerdo || votos.filter(esLegitimo).length >= CFG.acuerdo) break;
-    if (usados.has(laboratorio(m.id)) || (ocupados.get(m.id) || 0) >= 2) continue;
-    if (e.usadas >= CFG.maxPorDia || cupo && cupo.quedan <= 0) {
+function hayCupo(e, { maxPorDia = CFG.maxPorDia, reserva = 0 } = {}, cuantas = 1) {
+  if (cupo) return e.usadas + cuantas <= Math.max(maxPorDia, reserva ? cupo.limite : 0) && cupo.quedan - cuantas >= cupo.limite * reserva;
+  return e.usadas + cuantas <= maxPorDia;
+}
+async function consultarModelos(datos, captura, e, opciones = {}) {
+  const { paralelo = 1, hasta = Infinity } = opciones;
+  const votos = [], usados = new Set(), probados = new Set(), enCurso = new Set();
+  let intentos = 0, sinCupo = false;
+  const decidido = () => votos.filter(esMalo).length >= CFG.acuerdo || votos.filter(esLegitimo).length >= CFG.acuerdo;
+  const siguiente = () => {
+    const tope = votos.length >= CFG.acuerdo ? CFG.maxModelos : CFG.acuerdo;
+    if (!activa() || !catalogo || decidido() || sinCupo || intentos >= CFG.maxIntentos || Date.now() > hasta || votos.length + enCurso.size >= tope) return null;
+    const m = catalogo.find((x) => !probados.has(x.id) && !usados.has(laboratorio(x.id)) && (ocupados.get(x.id) || 0) < 2);
+    if (m && !hayCupo(e, opciones)) {
+      sinCupo = true;
       console.log("  Revisión con IA: cupo diario agotado");
-      break;
+      return null;
     }
-    e.usadas++;
-    intentos++;
-    const r = await preguntar(m, datos, captura);
+    return m || null;
+  };
+  const consultar = async (m) => {
+    const r = await preguntar(m, datos, captura, opciones);
     if (r.v) {
-      usados.add(laboratorio(m.id));
       ocupados.delete(m.id);
       votos.push(r.v);
     } else {
+      usados.delete(laboratorio(m.id));
+      if (r.fallo === "sin tiempo") return;
       ocupados.set(m.id, (ocupados.get(m.id) || 0) + 1);
       console.log(`  Revisión con IA: un modelo no respondió (${r.fallo}), se prueba otro`);
     }
+  };
+  for (;;) {
+    let m;
+    while (enCurso.size < paralelo && (m = siguiente())) {
+      probados.add(m.id);
+      usados.add(laboratorio(m.id));
+      e.usadas++;
+      intentos++;
+      const p = consultar(m).finally(() => enCurso.delete(p));
+      enCurso.add(p);
+    }
+    if (!enCurso.size) break;
+    await Promise.race(enCurso);
   }
   return votos.length >= CFG.acuerdo ? reunirVotos(votos) : null;
 }
-async function revisar({ numero, domain, url, escaneo, redirige, heur, externas, yaConfirmado = false, ahora = Date.now() }) {
-  await preparar();
-  if (apagada || yaConfirmado && cupo && cupo.quedan < cupo.limite / 2) return null;
+async function reunirDatos({ domain, url, escaneo, redirige, heur, externas, dias }) {
   const pagina = redirige ? null : await verPagina(escaneo);
   const datos = {
     dominio: domain,
@@ -254,8 +307,31 @@ async function revisar({ numero, domain, url, escaneo, redirige, heur, externas,
     pide_tarjeta: pagina ? pagina.pideTarjeta : null,
     formularios_envian_a: pagina ? pagina.destinosFormulario : [],
     senales_del_enlace: (heur.reasons || []).slice(0, 8),
-    detecciones_externas: externas
+    detecciones_externas: externas,
+    ...Number.isInteger(dias) && { dias_desde_el_registro: dias }
   };
+  return { pagina, datos };
+}
+const conDecision = (v, pagina, heur, externas) => Object.assign({}, v, decidir(v, { vista: !!pagina, comprobable: !!(pagina && (pagina.pideClave || pagina.pideTarjeta)) || heur.score >= 35 || externas > 0 }));
+const deHoy = { dia: "", usadas: 0 };
+async function cupoDelSitio(opciones) {
+  const { maxPorDia, reserva } = opciones;
+  await preparar();
+  const dia = new Date().toISOString().slice(0, 10);
+  if (deHoy.dia !== dia) Object.assign(deHoy, { dia, usadas: 0 });
+  return { agotado: !activa() || !hayCupo(deHoy, opciones, CFG.acuerdo), usadas: deHoy.usadas, paraSitio: cupo ? cupo.limite * (1 - reserva) : maxPorDia };
+}
+async function revisarAlMomento(sitio, opciones) {
+  await cupoDelSitio(opciones);
+  if (!activa() || !hayCupo(deHoy, opciones, CFG.acuerdo)) return null;
+  const { pagina, datos } = await reunirDatos(sitio);
+  const v = await consultarModelos(datos, pagina && pagina.captura, deHoy, opciones);
+  return v && Object.assign(conDecision(v, pagina, sitio.heur, sitio.externas), { vista: !!pagina });
+}
+async function revisar({ numero, domain, url, escaneo, redirige, heur, externas, yaConfirmado = false, ahora = Date.now() }) {
+  await preparar();
+  if (!activa() || yaConfirmado && cupo && cupo.quedan < cupo.limite / 2) return null;
+  const { pagina, datos } = await reunirDatos({ domain, url, escaneo, redirige, heur, externas });
   const huella = crypto.createHash("sha256").update(JSON.stringify([datos.dominio, datos.url, datos.titulo, (datos.texto_visible || "").replace(/\d+/g, "").slice(0, 1500), datos.pide_clave, datos.pide_tarjeta, externas > 0])).digest("hex").slice(0, 16);
   const e = leer(), dia = new Date(ahora).toISOString().slice(0, 10), k = String(numero);
   if (e.dia !== dia) Object.assign(e, { dia, usadas: 0 });
@@ -268,7 +344,7 @@ async function revisar({ numero, domain, url, escaneo, redirige, heur, externas,
     guardar(e);
     if (!v) return null;
   }
-  return Object.assign({}, v, decidir(v, { vista: !!pagina, comprobable: !!(pagina && (pagina.pideClave || pagina.pideTarjeta)) || heur.score >= 35 || externas > 0 }));
+  return conDecision(v, pagina, heur, externas);
 }
 function decidir(v, { vista, comprobable }) {
   const malo = esMalo(v) && v.acuerdo >= CFG.acuerdo;
@@ -289,4 +365,4 @@ function olvidarCerrados(abiertos) {
   for (const k of Object.keys(e.vistos)) if (!abiertos.has(k)) delete e.vistos[k];
   if (Object.keys(e.vistos).length !== antes) guardar(e);
 }
-module.exports = { revisar, decidir, describir, resumirHtml, validar, reunirVotos, elegirModelos, extraerJson, olvidarCerrados, activa: () => !apagada, MOTIVOS };
+module.exports = { revisar, revisarAlMomento, cupoDelSitio, decidir, describir, resumirHtml, validar, reunirVotos, elegirModelos, extraerJson, olvidarCerrados, activa, ajustes: CFG, MOTIVOS };
