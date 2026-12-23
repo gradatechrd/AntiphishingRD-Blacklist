@@ -4,6 +4,8 @@
 *.0rder-ver1f2345.com
 1profitdeal.com
 *.1profitdeal.com
+76543n.com
+*.76543n.com
 abilityindisabilityindia.org
 *.abilityindisabilityindia.org
 abrdokersignc.cfd

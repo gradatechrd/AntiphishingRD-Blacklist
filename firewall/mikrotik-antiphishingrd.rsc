@@ -1,10 +1,11 @@
-# Script RouterOS. Generado por AntiPhishingRD (2026-12-23T10:30:05.650Z).
+# Script RouterOS. Generado por AntiPhishingRD (2026-12-23T21:43:57.318Z).
 # Importar con: /import file-name=mikrotik-antiphishingrd.rsc
 /ip dns static
 remove [find comment="AntiPhishingRD"]
 add name=02teste.cc type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=0rder-ver1f2345.com type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=1profitdeal.com type=A address=0.0.0.0 comment="AntiPhishingRD"
+add name=76543n.com type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=abilityindisabilityindia.org type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=abrdokersignc.cfd type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=accurateonlinelogin.top type=A address=0.0.0.0 comment="AntiPhishingRD"

@@ -1,8 +1,9 @@
-! Lista AdGuard Home (sintaxis adblock). Generado por AntiPhishingRD (2026-12-23T10:30:05.650Z).
+! Lista AdGuard Home (sintaxis adblock). Generado por AntiPhishingRD (2026-12-23T21:43:57.318Z).
 ! Agregar en Filtros > Listas de bloqueo DNS > Agregar lista de bloqueo personalizada
 ||02teste.cc^
 ||0rder-ver1f2345.com^
 ||1profitdeal.com^
+||76543n.com^
 ||abilityindisabilityindia.org^
 ||abrdokersignc.cfd^
 ||accurateonlinelogin.top^
