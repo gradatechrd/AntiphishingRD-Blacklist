@@ -3,7 +3,7 @@ const path = require("path");
 const zlib = require("zlib");
 const crypto = require("crypto");
 const { sanearUrl, urlParaVisitar } = require("./privacidad");
-const { SHARED_HOSTING_DOMAINS, SOLO_URL_DOMAINS, SHORTENERS, trustedDomainMatch, sharedHostingMatch, soloUrlHost, runHeuristics, extractHost } = require("./heuristica");
+const { SHARED_HOSTING_DOMAINS, SOLO_URL_DOMAINS, ESPACIOS_DE_EMPRESA, SHORTENERS, matchSufijo, dominioRegistrable, esSufijoPublico, trustedDomainMatch, sharedHostingMatch, soloUrlHost, runHeuristics, extractHost } = require("./heuristica");
 const revisionIA = require("./revision-ia");
 const CFG = JSON.parse(fs.readFileSync(path.join(__dirname, "consenso.config.json"), "utf8"));
 const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
@@ -106,12 +106,13 @@ function elegirPendientes(filas, { dominios, urls, abiertos, historial, ahora, t
     const soloUrl = esHostSoloUrl(host);
     const s = f.full_url && urlValida(f.full_url, host) ? sanearUrl(f.full_url) : null;
     const url = s && urlValida(s.url, host) ? s.url : null;
-    if (soloUrl && !url) continue;
+    if (soloUrl && (!url || urlDemasiadoAmplia(url))) continue;
     const clave = soloUrl ? url : host;
     if (vistos.has(clave)) continue;
     vistos.add(clave);
-    if (soloUrl ? urls.has(url) : dominios.has(host)) {
-      if (f.estado_confirmacion !== "confirmado") yaPublicados.push(soloUrl ? `full_url=eq.${encodeURIComponent(url)}` : `host=eq.${encodeURIComponent(host)}`);
+    const porPagina = soloUrl || !dominios.has(host) && !!url && urls.has(url);
+    if (porPagina ? urls.has(url) : dominios.has(host)) {
+      if (f.estado_confirmacion !== "confirmado") yaPublicados.push(porPagina ? `full_url=eq.${encodeURIComponent(url)}` : `host=eq.${encodeURIComponent(host)}`);
       continue;
     }
     if (ahora - (Date.parse(f.created_at || "") || 0) < 30 * 6e4) continue;
@@ -445,7 +446,6 @@ async function consultarGoogleSafeBrowsing(urlCompleta) {
 const LP = CFG.listasPublicas || {};
 const RAW_PDB = "https://phish.co.za/latest/";
 const RAW_PD = "https://raw.githubusercontent.com/phishdestroy/destroylist/main/";
-const SLD_GENERICO = /^(com|net|org|gob|gov|edu|mil|web|art|sld|co|ac|or|ne|go|nom|info)\.[a-z]{2}$/;
 let listasCache = null;
 let urlsPdbCache = null;
 async function descargarTexto(url, maxBytes) {
@@ -607,12 +607,78 @@ async function cargarVisitados() {
   }
   return visitadosCache;
 }
+let visitadosRdCache = null;
+async function cargarVisitadosRD() {
+  if (visitadosRdCache !== null) return visitadosRdCache;
+  visitadosRdCache = false;
+  const hoy = new Date();
+  for (const n of [1, 2, 3]) {
+    const mes = new Date(Date.UTC(hoy.getUTCFullYear(), hoy.getUTCMonth() - n, 1)).toISOString().slice(0, 7).replace("-", "");
+    try {
+      const r = await fetch(`https://raw.githubusercontent.com/zakird/crux-top-lists/main/data/country/do/${mes}.csv.gz`, { redirect: "error", signal: AbortSignal.timeout(6e4) });
+      if (r.status === 404) continue;
+      if (!r.ok) break;
+      const texto = zlib.gunzipSync(Buffer.from(await r.arrayBuffer()), { maxOutputLength: 5e7 }).toString("utf8");
+      const set = new Set(texto.split("\n").map((l) => (/^https?:\/\/(?:www\.)?([^,\/:]+)/.exec(l) || [])[1]).filter(Boolean));
+      if (set.size >= 5e3) visitadosRdCache = set;
+      break;
+    } catch (e) {
+      break;
+    }
+  }
+  if (!visitadosRdCache) console.log("  Lista de sitios más visitados en el país no disponible");
+  return visitadosRdCache;
+}
 async function rangoDeVisitas(domain) {
-  const mapa = await cargarVisitados();
-  if (!mapa) return { disponible: false, rango: null };
+  const [mapa, setRd] = await Promise.all([cargarVisitados(), cargarVisitadosRD()]);
+  const enRd = !!setRd && setRd.has(domain.replace(/^www\./, ""));
+  if (!mapa) return { disponible: false, rango: null, enRd };
   const cadena = esHostingCompartido(domain) ? [domain] : cadenaDeDominio(domain);
   const candidatos = [domain.replace(/^www\./, ""), cadena[cadena.length - 1]].map((d) => mapa.get(d)).filter(Boolean);
-  return { disponible: true, rango: candidatos.length ? Math.min(...candidatos) : null };
+  return { disponible: true, rango: candidatos.length ? Math.min(...candidatos) : null, enRd };
+}
+// ---- sitio legítimo vulnerado ----
+// Fecha de registro por RDAP, con el directorio oficial de IANA. Sin dato
+// devuelve null, que nunca equivale a "dominio antiguo".
+let rdapCache = null;
+const edades = new Map();
+async function pedirJson(url) {
+  const r = await fetch(url, { redirect: "error", headers: { "Accept": "application/rdap+json, application/json" }, signal: AbortSignal.timeout(1e4) });
+  if (!r.ok) throw new Error(`http_${r.status}`);
+  return r.json();
+}
+async function diasDeRegistro(domain) {
+  const reg = dominioRegistrable(domain);
+  if (edades.has(reg)) return edades.get(reg);
+  let dias = null;
+  try {
+    if (!rdapCache) rdapCache = (await pedirJson("https://data.iana.org/rdap/dns.json")).services;
+    const servicio = rdapCache.find((s) => Array.isArray(s) && Array.isArray(s[0]) && s[0].includes(reg.split(".").pop()));
+    const base = servicio && servicio[1].find((b) => /^https:\/\/[a-z0-9.-]+\/[\w./-]*$/i.test(b));
+    if (base) {
+      const d = await pedirJson(`${base.replace(/\/?$/, "/")}domain/${encodeURIComponent(reg)}`);
+      const alta = Date.parse((Array.isArray(d.events) && d.events.find((e) => e && e.eventAction === "registration") || {}).eventDate || "");
+      if (alta > Date.UTC(1985, 0, 1) && alta <= Date.now()) dias = Math.floor((Date.now() - alta) / 864e5);
+    }
+  } catch (e) {
+    console.log("  Fecha de registro no disponible");
+  }
+  edades.set(reg, dias);
+  return dias;
+}
+const carpetaDe = (u) => new URL(u).pathname.replace(/[^/]*$/, "");
+const DIAS_VULNERADO = 365;
+// Un negocio con años de registrado y una sola página falsa adentro casi
+// siempre fue hackeado: se bloquea esa página y el resto sigue abierto. Se
+// bloquea completo si el nombre imita a alguien, si lo malo es la portada, si
+// una fuente que revisa dominios lo señala o si ya hay otra carpeta con phishing.
+function soloLaPagina({ domain, url, dias, listas, vt, urls }) {
+  if (!url || new URL(url).pathname === "/" || !(dias > DIAS_VULNERADO)) return false;
+  if (listas && (listas.phishdestroy || listas.certpl || listas.threatfox)) return false;
+  if (vt && vt.disponible && vt.malicious >= 8) return false;
+  const nombre = runHeuristics(extractHost(`http://${domain}/`));
+  if (nombre.score >= 20 || nombre.paraRevision) return false;
+  return ![...urls].some((u) => new URL(u).hostname === domain && carpetaDe(u) !== carpetaDe(url));
 }
 function reglaDominio({ vt, urlscan, gsb, listas, visitas, servidor, ia, reportes }) {
   const R = Object.assign({ minMotoresAntivirus: 3, motoresParaConfirmarConUnaFuente: 4 }, CFG.dominio || {});
@@ -627,12 +693,17 @@ function reglaDominio({ vt, urlscan, gsb, listas, visitas, servidor, ia, reporte
   if (listas && listas.permitido) return { confirma: false, motores, freno: "figura en una lista de sitios reconocidos" };
   if (rango && rango <= RANGO_SOLO_MANUAL) return { confirma: false, motores, freno: "es uno de los sitios más visitados del mundo" };
   if (rango) return { confirma: motores.length >= 2, motores, freno: motores.length >= 2 ? null : "es un sitio muy visitado" };
+  const sinVisitas = !!visitas && visitas.disponible === false;
+  // Sin saber si es muy visitado, dos listas que se copian entre ellas no
+  // alcanzan: tiene que verlo también algo que revisó la página.
+  if (sinVisitas && !motores.length) return { confirma: false, motores, freno: "no se pudo comprobar si es un sitio muy visitado" };
   const varias = motores.length >= 2 || motores.length === 1 && enListas >= 1 || enListas >= 2;
   const indicador = !!(listas && listas.threatfox);
   const respaldo = !!(reportes && reportes.apoya) && (motores.length >= 1 || !!(ia && ia.apoya));
   const listaFirme = enListas >= 1 && !!listas.firme;
   const una = !!servidor || fuerte || !!(urlscan && urlscan.flagged) || indicador || listaFirme || !!(ia && (ia.bloquea || ia.apoya && (motores.length || enListas))) || respaldo;
-  if (!varias && una && visitas && visitas.disponible === false) return { confirma: false, motores, freno: "no se pudo comprobar si es un sitio muy visitado" };
+  if (!varias && una && sinVisitas) return { confirma: false, motores, freno: "no se pudo comprobar si es un sitio muy visitado" };
+  if (!varias && una && visitas && visitas.enRd && !fuerte) return { confirma: false, motores, freno: "se visita mucho desde el país y solo una fuente lo marca" };
   if (servidor && !motores.length && !enListas) motores.push(motivoServidor(servidor));
   if (ia && ia.apoya) motores.push("la revisión con IA lo considera malicioso");
   if (respaldo) motores.push(TEXTO_REPORTES);
@@ -642,9 +713,9 @@ function cadenaDeDominio(domain) {
   const p = domain.split("."), out = [];
   for (let i = 0; i < p.length - 1; i++) {
     const d = p.slice(i).join(".");
-    if (i > 0 && (SLD_GENERICO.test(d) || SHARED_HOSTING_DOMAINS.includes(d))) break;
+    if (i > 0 && (esSufijoPublico(d) || SHARED_HOSTING_DOMAINS.includes(d))) break;
     out.push(d);
-    if (SLD_GENERICO.test(p.slice(i + 1).join("."))) break;
+    if (esSufijoPublico(p.slice(i + 1).join("."))) break;
   }
   return out;
 }
@@ -712,6 +783,19 @@ function asegurarCarpeta(nombreArchivo) {
   const dir = path.dirname(nombreArchivo);
   if (dir && dir !== ".") fs.mkdirSync(dir, { recursive: true });
 }
+const PLATAFORMAS_RAIZ = new Set([...SHARED_HOSTING_DOMAINS, ...SOLO_URL_DOMAINS, ...SHORTENERS]);
+const RUTA_COMUN = /^(?:[a-z]{2}(?:[-_][a-z]{2})?|\d|u|d|e|r|s|g|file|files|folder|folders|drive|forms?|documents?|spreadsheets?|presentation|macros|view|viewform|edit|open|home|index(?:\.\w+)?|login|signin|signup|web|site|sites|app|pages?|personal|teams?|_layouts|share)$/i;
+const NUBE_DE_TODOS = /^(?:s3|s3-website|s3-accelerate|execute-api|elb|ec2|lambda|dynamodb|sqs|sns|sts|monitoring|logs)[.-](?:[a-z0-9.-]+\.)?amazonaws\.com$|^s3\.amazonaws\.com$/;
+// Una "URL exacta" que en realidad es la portada o una sección general de una
+// plataforma (docs.google.com/forms, empresa.sharepoint.com) bloquearía a todos
+// los que la usan: los firewall tratan cada entrada como el comienzo de la ruta.
+function urlDemasiadoAmplia(u) {
+  const x = new URL(u);
+  const host = x.hostname.toLowerCase().replace(/\.$/, "").replace(/^www\./, "");
+  if (x.search.length > 1) return false;
+  const deTodos = PLATAFORMAS_RAIZ.has(host) || esSufijoPublico(host) || NUBE_DE_TODOS.test(host) || !!matchSufijo(host, ESPACIOS_DE_EMPRESA);
+  return deTodos && x.pathname.split("/").filter(Boolean).every((t) => RUTA_COMUN.test(t));
+}
 function motivoParaRetirar(host, esUrl) {
   if (!hostValido(host)) return "formato inválido";
   if (dominioExcluidoPorPolitica(host)) return "excluido por política";
@@ -735,7 +819,7 @@ function depurar(dominios, urls) {
     } catch (e) {
       host = "";
     }
-    const motivo = motivoParaRetirar(host, true);
+    const motivo = motivoParaRetirar(host, true) || (urlDemasiadoAmplia(u) ? "portada o sección general de una plataforma compartida" : null);
     if (motivo) {
       urls.delete(u);
       retirados.push({ url: u, motivo });
@@ -744,7 +828,6 @@ function depurar(dominios, urls) {
   retirados.forEach((x) => console.log(`Se retira de las listas: ${x.host || x.url} (${x.motivo})`));
   return retirados;
 }
-const PLATAFORMAS_RAIZ = new Set([...SHARED_HOSTING_DOMAINS, ...SOLO_URL_DOMAINS, ...SHORTENERS]);
 function sinSubdominiosRepetidos(dominios) {
   const todos = new Set(dominios);
   return dominios.filter((d) => {
@@ -757,8 +840,7 @@ function urlParaFirewall(u) {
   const x = new URL(u);
   const host = x.hostname.toLowerCase().replace(/\.$/, "");
   const ruta = x.pathname + x.search;
-  // Sin ruta, la entrada bloquearía la plataforma completa y no una página.
-  if (ruta === "/" && PLATAFORMAS_RAIZ.has(host.replace(/^www\./, ""))) return null;
+  if (urlDemasiadoAmplia(u)) return null;
   const entrada = host + ruta;
   // "*" y "^" son comodines en PAN-OS: una URL que los traiga ampliaría el bloqueo.
   return entrada.length > 255 || /[*^]/.test(entrada) ? null : entrada;
@@ -770,7 +852,7 @@ function regenerarListasDerivadas(dominios, urlsCompletas) {
   const plataformas = dominios.filter((d) => esHostSoloUrl(d));
   if (plataformas.length) console.log(`Excluidos por ser hosting compartido (solo URL exacta): ${plataformas.join(", ")}`);
   dominios = dominios.filter((d) => !esHostSoloUrl(d) && !dominioExcluidoPorPolitica(d));
-  urlsCompletas = (urlsCompletas || []).filter((u) => urlValida(u) && !motivoParaRetirar(new URL(u).hostname.toLowerCase(), true));
+  urlsCompletas = (urlsCompletas || []).filter((u) => urlValida(u) && !motivoParaRetirar(new URL(u).hostname.toLowerCase(), true) && !urlDemasiadoAmplia(u));
   const sinProtegidos = dominios.filter((d) => !esDominioDeConfianza(d));
   const excluidos = dominios.filter((d) => esDominioDeConfianza(d));
   if (excluidos.length) {
@@ -1073,6 +1155,15 @@ async function planificar() {
       corregidos.delete(idCorregido);
       cambioCorregidos = true;
     }
+    if (soloUrl && urlCompleta && urlDemasiadoAmplia(urlCompleta)) {
+      pendientesSupabase.push([`full_url=eq.${encodeURIComponent(urlCompleta)}`, { verdict: "safe", estado_confirmacion: "seguro" }]);
+      acciones.push({
+        numero: issue.number,
+        comentario: `🛡️ **No se bloquea.** \`${urlCompleta}\` es la portada o una sección general de una plataforma que usa mucha gente, no una página concreta. Si hay una página falsa ahí, repórtala con su enlace completo.`,
+        actualizacion: { state: "closed", title: `🛡️ Plataforma compartida: ${domain}`, labels: ["reporte-dominio", "dominio-protegido"] }
+      });
+      continue;
+    }
     if (tieneAprobacionManual(issue)) {
       if (soloUrl) {
         if (!urlCompleta) {
@@ -1187,6 +1278,15 @@ async function planificar() {
       });
       continue;
     }
+    if (urlCompleta && urlsActuales.has(urlCompleta)) {
+      pendientesSupabase.push([`full_url=eq.${encodeURIComponent(urlCompleta)}`, { verdict: "malicious", estado_confirmacion: "confirmado" }]);
+      acciones.push({
+        numero: issue.number,
+        comentario: `La página \`${urlCompleta}\` ya está publicada en la lista de URLs exactas, no se requiere ninguna acción adicional.`,
+        actualizacion: { state: "closed", title: `✅ Ya publicado: ${domain}`, labels: ["reporte-dominio", "ya-publicado", "solo-url"] }
+      });
+      continue;
+    }
     if (saltarPorEstado(issue, domain, `host=eq.${encodeURIComponent(domain)}`)) continue;
     const primeraVez = anotarVerificacion(issue, domain);
     console.log(`Verificando ${domain}…`);
@@ -1199,7 +1299,7 @@ async function planificar() {
     console.log(`  Listas públicas: ${textoListas(listasDom)}`);
     console.log(`  Entorno aislado: ${urlscan.disponible ? urlscan.malicious ? "MALICIOSO" : "sin indicios" : "no disponible"}`);
     console.log(`  Navegación segura: ${gsb.disponible ? gsb.malicious ? "PELIGROSO" : "sin indicios" : "no disponible"}`);
-    console.log(`  Visitas: ${visitas.disponible ? visitas.rango ? `entre los ${visitas.rango} más visitados` : "no figura" : "no disponible"}`);
+    console.log(`  Visitas: ${visitas.disponible ? visitas.rango ? `entre los ${visitas.rango} más visitados` : "no figura" : "no disponible"}${visitas.enRd ? " · visitado desde el país" : ""}`);
     const datosDom = { vt: VT_OMITIDO, urlscan, gsb, listas: listasDom, visitas, servidor: origenDeteccion(issue) };
     let regla = reglaDominio(datosDom);
     if (!regla.confirma && !listasDom.permitido && !(visitas.rango && visitas.rango <= RANGO_SOLO_MANUAL)) regla = reglaDominio(Object.assign(datosDom, { vt: await consultarVirusTotal(domain) }));
@@ -1213,7 +1313,28 @@ async function planificar() {
     const seConfirma = regla.confirma;
     const incompleta = !seConfirma && !!datosDom.vt.sinCupo;
     if (incompleta) dejarParaLuego(issue);
-    if (seConfirma) {
+    const pagina = seConfirma && conRuta(urlCompleta);
+    if (pagina && !corregidos.has(pagina) && soloLaPagina({ domain, url: pagina, dias: await diasDeRegistro(domain), listas: listasDom, vt: datosDom.vt, urls: urlsActuales })) {
+      console.log("  Alcance: sitio con más de un año, se bloquea solo la página.");
+      urlsActuales.add(pagina);
+      huboCambiosUrls = true;
+      const visible = pagina.replace(/[?#].*$/, "");
+      // La fila deja de ser del dominio: otra página del mismo sitio se registra aparte.
+      pendientesSupabase.push([`host=eq.${encodeURIComponent(domain)}&clave=eq.${encodeURIComponent(domain)}`, { verdict: "malicious", estado_confirmacion: "confirmado", ...visible.length <= 300 ? { url_publica: visible, clave: visible } : {} }]);
+      acciones.push({
+        numero: issue.number,
+        comentario: [
+          `✅ **Confirmado automáticamente.** Se agrega la URL exacta \`${pagina}\` a la lista de URLs bloqueadas.`,
+          "",
+          `⚠️ \`${domain}\` **no** se bloquea completo: lleva más de un año registrado y solo se detectó una página, así que parece un sitio legítimo vulnerado. Si el sitio entero es falso, reabre este issue con la etiqueta \`aprobado-manual\`.`,
+          "",
+          `Motivos: ${[...regla.motores, ...listasDom.deAcuerdo ? [`figura en: ${textoListas(listasDom)}`] : []].join("; ")}.`,
+          ...lineasIA(ia),
+          ...avisoDuda(ia)
+        ].join("\n"),
+        actualizacion: { state: "closed", title: `✅ Confirmado (solo la página): ${domain}`, labels: ["reporte-dominio", "confirmado", "solo-url", ...etiquetasIA(ia, porIA)] }
+      });
+    } else if (seConfirma) {
       setActual.add(domain);
       huboCambios = true;
       pendientesSupabase.push([`host=eq.${encodeURIComponent(domain)}`, { verdict: "malicious", estado_confirmacion: "confirmado" }]);
@@ -1449,7 +1570,7 @@ async function resincronizar() {
   console.log(`Listas regeneradas a partir de ${dominios.length} dominio(s) y ${urls.length} URL(s) ya existentes.`);
 }
 const modo = process.argv[2] || "todo";
-if (require.main !== module) module.exports = { regenerarListasDerivadas, sinSubdominiosRepetidos, urlParaFirewall, reglaDominio, reglaSoloUrl, depurar, motivoParaRetirar, claveUrl, elegirPendientes, mismoSitio, sinFuentes, extraerDominio, extraerUrlCompleta, dominioValido, esHostSoloUrl, dominioExcluidoPorPolitica, leerLista };
+if (require.main !== module) module.exports = { regenerarListasDerivadas, sinSubdominiosRepetidos, urlParaFirewall, urlDemasiadoAmplia, soloLaPagina, reglaDominio, reglaSoloUrl, depurar, motivoParaRetirar, claveUrl, elegirPendientes, mismoSitio, sinFuentes, extraerDominio, extraerUrlCompleta, dominioValido, esHostSoloUrl, dominioExcluidoPorPolitica, leerLista };
 else (async () => {
   try {
     if (modo === "planificar") await planificar();
