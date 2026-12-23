@@ -578,7 +578,7 @@ async function cargarUrlsPdb() {
       const k = claveUrl(l);
       if (k) set.add(k);
     }
-    if (set.size >= 1e5) urlsPdbCache = set;
+    if (set.size >= 2e4) urlsPdbCache = set;
   } catch (e) {
     console.log("  Lista de URLs de phishing no disponible");
   }
