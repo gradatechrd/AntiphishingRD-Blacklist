@@ -41,7 +41,15 @@ const NOMBRES_EXACTOS = new Set([
   "rut",
   "nit",
   "curp",
-  "nss"
+  "nss",
+  "sess",
+  "pw",
+  "psw",
+  "pss",
+  "cred",
+  "otc",
+  "tan",
+  "cod"
 ]);
 const FRAGMENTOS = [
   "token",
@@ -79,7 +87,10 @@ const FRAGMENTOS = [
   "invitacion",
   "oauth",
   "amz",
-  "goog"
+  "goog",
+  "sessid",
+  "codigo",
+  "code"
 ];
 const RE_EMAIL = /[A-Za-z0-9._%+-]+(@|%40)[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
 const RE_CEDULA = /(^|[^0-9])\d{3}[- .]?\d{7}[- .]?\d([^0-9]|$)/;
@@ -143,6 +154,20 @@ function tipoSensible(valor) {
   return null;
 }
 const MAX_PARAMETROS = 40;
+const PASO_CUENTA = /^(reset|restablec\w*|recover\w*|recuper\w*|verif\w*|confirm\w*|activ\w*|validat\w*|validar|invit\w*|unsubscribe|magic\w*|token|otp|auth|oauth|sso|session|sesion|passw\w*|contrasena|clave|codigo|code|unlock|desbloque\w*)$/;
+const esPasoCuenta = s => String(s).toLowerCase().split(/[-_.]/).some(p => PASO_CUENTA.test(p));
+function pareceCodigo(v){
+  if(/^\d{4,}$/.test(v)) return true;
+  if(!/^[A-Za-z0-9_-]{5,}$/.test(v)) return false;
+  const saltos = (v.match(/[a-z][A-Z]/g) || []).length;
+  if(saltos < 2 && /^([a-z]+\d{0,2}|\d{1,4})([-_]([a-z]+\d{0,2}|\d{1,4}))*$/i.test(v)) return false;
+  return saltos >= 3 || (/\d/.test(v) && /[A-Za-z]/.test(v));
+}
+const NOMBRES_COMUNES = /^(utm\w*|lang|hl|locale|ref|page|pagina|step|paso|ver|version|cat|categoria|source|campaign|format|size|theme)$/;
+function valorOpaco(nombre, valor){
+  if(NOMBRES_COMUNES.test(String(nombre).toLowerCase())) return false;
+  return /^\d{5,}$/.test(valor) || (valor.length >= 6 && /\d/.test(valor) && /[A-Za-z]/.test(valor) && !/^[\w-]+(\.[\w-]+)+(\/|$)/.test(valor) && !/^\//.test(valor));
+}
 function sanearUrl(entrada, profundidad = 0) {
   if (typeof entrada !== "string" || entrada.length > 4096) return null;
   let u;
@@ -162,7 +187,7 @@ function sanearUrl(entrada, profundidad = 0) {
     if (/[=@]/.test(u.hash) || tipoSensible(u.hash.slice(1))) tipos.add("fragmento");
     u.hash = "";
   }
-  u.pathname = u.pathname.split("/").map((seg) => seg.split(";").map((parte, i) => {
+  u.pathname = u.pathname.split("/").map((seg, k, segs) => seg.split(";").map((parte, i) => {
     const eq = parte.indexOf("=");
     if (i > 0 && eq > 0) {
       const nombre = parte.slice(0, eq);
@@ -172,7 +197,7 @@ function sanearUrl(entrada, profundidad = 0) {
       }
       return parte;
     }
-    const t = tipoSensible(parte);
+    const t = tipoSensible(parte) || (k > 0 && esPasoCuenta(segs[k - 1]) && pareceCodigo(parte) ? "codigo" : null);
     if (t) {
       tipos.add(t);
       return MARCA;
@@ -198,7 +223,7 @@ function sanearUrl(entrada, profundidad = 0) {
         tipos.add("parametro");
         return [nombre, MARCA];
       }
-      const t = tipoSensible(valor);
+      const t = tipoSensible(valor) || (valorOpaco(nombre, valor) ? "parametro" : null);
       if (t) {
         tipos.add(t);
         return [nombre, MARCA];
