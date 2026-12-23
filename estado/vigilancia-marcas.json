@@ -2,11 +2,14 @@
  "pausaHasta": 0,
  "terminos": {
   "app-banreservas": "2026-12-23T03:14:48.452Z",
+  "bancopopular-rd": "2026-12-23T10:27:15.332Z",
+  "bancopopulardominicano": "2026-12-23T10:27:59.162Z",
   "banresevas": "2026-12-22T22:57:10.718Z",
   "mibanreservas": "2026-12-22T22:57:36.165Z",
   "popularenlinea": "2026-12-23T03:16:05.911Z"
  },
  "fallos": {
+  "bancopopularrd": "2026-12-23T10:26:34.712Z",
   "banreserva": "2026-12-22T22:56:25.539Z",
   "login-banreservas": "2026-12-23T03:15:13.832Z"
  },
@@ -15,22 +18,11 @@
    "marca": "Banco Popular Dominicano",
    "termino": "popularenlinea",
    "desde": "2026-09-30"
-  },
-  "popularenlinea.xyz": {
-   "marca": "Banco Popular Dominicano",
-   "termino": "popularenlinea",
-   "desde": "2026-08-29"
-  },
-  "popularenlineabus.com": {
-   "marca": "Banco Popular Dominicano",
-   "termino": "popularenlinea",
-   "desde": "2026-10-05"
-  },
-  "popularenlineasgbus.com": {
-   "marca": "Banco Popular Dominicano",
-   "termino": "popularenlinea",
-   "desde": "2026-10-06"
   }
  },
- "vistos": {}
+ "vistos": {
+  "popularenlinea.xyz": "2026-12-23",
+  "popularenlineabus.com": "2026-12-23",
+  "popularenlineasgbus.com": "2026-12-23"
+ }
 }
