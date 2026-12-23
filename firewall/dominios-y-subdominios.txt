@@ -38,6 +38,8 @@ areyouready.co.za
 *.areyouready.co.za
 attach.66rpg.com
 *.attach.66rpg.com
+auth-revinate.com
+*.auth-revinate.com
 autoferia2026.shop
 *.autoferia2026.shop
 banrsserrvsasresumined.royalwebhosting.net

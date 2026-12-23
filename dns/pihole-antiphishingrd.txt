@@ -1,4 +1,4 @@
-# Lista Pi-hole (formato hosts). Generado por AntiPhishingRD (2026-12-23T22:41:12.211Z).
+# Lista Pi-hole (formato hosts). Generado por AntiPhishingRD (2026-12-23T23:54:07.189Z).
 0.0.0.0 02teste.cc
 0.0.0.0 0rder-ver1f2345.com
 0.0.0.0 1profitdeal.com
@@ -19,6 +19,7 @@
 0.0.0.0 app.cliente30horas.pro
 0.0.0.0 areyouready.co.za
 0.0.0.0 attach.66rpg.com
+0.0.0.0 auth-revinate.com
 0.0.0.0 autoferia2026.shop
 0.0.0.0 banrsserrvsasresumined.royalwebhosting.net
 0.0.0.0 beseest.com

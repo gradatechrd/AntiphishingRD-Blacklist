@@ -1,4 +1,4 @@
-# Script RouterOS. Generado por AntiPhishingRD (2026-12-23T22:41:12.211Z).
+# Script RouterOS. Generado por AntiPhishingRD (2026-12-23T23:54:07.189Z).
 # Importar con: /import file-name=mikrotik-antiphishingrd.rsc
 /ip dns static
 remove [find comment="AntiPhishingRD"]
@@ -22,6 +22,7 @@ add name=api.cdn22.net type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=app.cliente30horas.pro type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=areyouready.co.za type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=attach.66rpg.com type=A address=0.0.0.0 comment="AntiPhishingRD"
+add name=auth-revinate.com type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=autoferia2026.shop type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=banrsserrvsasresumined.royalwebhosting.net type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=beseest.com type=A address=0.0.0.0 comment="AntiPhishingRD"
