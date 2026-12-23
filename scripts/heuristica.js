@@ -141,7 +141,18 @@
     writesthisblog.com www1.biz wwwhost.biz wwwhost.us x24hr.com x3322.net x443.pw xubi.org xxuz.com xxxy.biz xxxy.info ydns.eu ygto.com youdontcare.com yourtrap.com
     yyuyy.com zyns.com zzux.com`.trim().split(/\s+/);
 
-  const SHARED_HOSTING_DOMAINS = [...DNS_DINAMICO,
+  const ESPACIOS_DE_EMPRESA = ['sharepoint.com',
+    'qualtrics.com','arcgis.com','autodesk360.com','zendesk.com','freshdesk.com','service-now.com','myworkdayjobs.com','okta.com','atlassian.net','csod.com',
+    'successfactors.com','dynamics.com','blackboard.com'];
+  const SHARED_HOSTING_DOMAINS = [...DNS_DINAMICO, ...ESPACIOS_DE_EMPRESA.slice(1),
+    'telegram.me','telegram.dog','legra.ph','graph.org',
+    'typedream.app','gitbook.io','framer.ai','framer.media','framer.wiki','myshopify.com','azurefd.net','cprapid.com','cpanel.site','amplifyapp.com','elasticbeanstalk.com',
+    'icp0.io','eth.limo','ondigitalocean.app','appwrite.network','altervista.org','run.app','hosted.app','wpenginepowered.com','chatgpt.site','bolt.host','base44.app',
+    'cloudaccess.host','sellfy.store','wpdevcloud.com','jdevcloud.com','hstgr.cloud','base.shop','inbrowser.link','alwaysdata.net','live-website.com','webadorsite.com',
+    'webador.com','plesk.page','linodeobjects.com','readthedocs.io','ai.studio','ts.net','zeabur.app','umso.co','hf.space','previewship.net','on-fleek.app','w3s.link',
+    'hatenablog.com','substack.com','wixstudio.io','jimdofree.com','yolasite.com','mozellosite.com','squarespace.com','hubspotpagebuilder.com','mailchimpsites.com',
+    'gamma.site','softr.app','glide.page','streamlit.app','gradio.live','loca.lt','serveo.net','localhost.run','ngrok.dev','ngrok-free.dev','tilda.ws','edgeone.app',
+    'northflank.app','koyeb.app','on-forge.com','codeberg.page','b-cdn.net','js.org',
     'cloudinary.com', 'imgur.com', 'ibb.co', 'postimg.cc',
     'discord.com', 'discordapp.com', 'cdn.discordapp.com', 'media.discordapp.net',
     'telegra.ph', 'pastebin.com',
@@ -162,6 +173,13 @@
     'azureedge.net','azurestaticapps.net','firebaseio.com','dropboxapi.com','cdn.shopify.com','airtable.com','tally.so','doc.clickup.com','docs.zoho.com','larksuite.com','create.piktochart.com','hipdf.com','imgbb.com','paste.ee','hastebin.com','anonfiles.com','dropmefiles.com','filetransfer.io','tmpfiles.org','ufile.io','sendspace.com','mydrive.ch','usrfiles.com','spideroak.com','ws.onehub.com','share.sender.net','public.3.basecamp.com','webhook.site'];
   const SUFIJOS_DOBLES = ['com.do','gob.do','gov.do','org.do','net.do','edu.do','sld.do','web.do','art.do','mil.do',
     'co.uk','org.uk','com.br','com.mx','com.co','com.ar','com.pe','com.ve','com.ec','com.pa','co.cr','com.gt','com.sv','com.hn','com.ni','com.pr','com.es','com.au','co.jp'];
+  const SUFIJOS_DE_REGISTRO = [
+    'it.com','co.com','us.com','eu.com','uk.com','us.cc','sa.com','in.net','com.de','eu.org','co.ua','com.ru','gr.com','de.com','jp.net','eu.cc','za.com','pp.ua','biz.ua',
+    'com.se','ru.com','cn.com','net.ru','org.ru','br.com','gb.net','us.org','cc.cd','uk.net','ec.cc','de5.net','dpdns.org','qzz.io','africa.com','jpn.com','co.nl','co.no',
+    'co.cz','hu.net','se.net','mex.com'];
+  const SUFIJO_GENERICO = /^(com|net|org|gob|gov|edu|mil|web|art|sld|co|ac|or|ne|go|nom|info)\.[a-z]{2}$/;
+  function esSufijoPublico(host){ return SUFIJO_GENERICO.test(host) || SUFIJOS_DOBLES.includes(host) || SUFIJOS_DE_REGISTRO.includes(host); }
+
   function matchSufijo(host, lista){ return lista.find(d => host === d || host.endsWith('.' + d)) || null; }
   function trustedDomainMatch(host){
     if(matchSufijo(host, SHARED_HOSTING_DOMAINS)) return null;
@@ -172,9 +190,21 @@
     const b = BRANDS.find(x => x.confianza && x.confianza.test(host));
     return b ? b.nombre : null;
   }
-  const NOMBRE_AL_AZAR_NORMAL = ['cloudfront.net','amazonaws.com','windows.net','azurewebsites.net','googleusercontent.com','googleapis.com','volces.com','aliyuncs.com','myqcloud.com','firebaseapp.com','web.app','appspot.com','herokuapp.com','oraclecloud.com','digitaloceanspaces.com','backblazeb2.com'];
+  const NOMBRE_AL_AZAR_NORMAL = [...ESPACIOS_DE_EMPRESA,'hstgr.cloud','tilda.ws','eth.limo','hatenablog.com','base.shop','chatgpt.site','cloudfront.net','amazonaws.com','windows.net','azurewebsites.net','googleusercontent.com','googleapis.com','volces.com','aliyuncs.com','myqcloud.com','firebaseapp.com','web.app','appspot.com','herokuapp.com','oraclecloud.com','digitaloceanspaces.com','backblazeb2.com',
+    'myshopify.com','azurefd.net','run.app','hosted.app','amplifyapp.com','ondigitalocean.app','elasticbeanstalk.com','icp0.io','cprapid.com','linodeobjects.com','b-cdn.net','ts.net','autodesk360.com'];
   function sharedHostingMatch(host){ return matchSufijo(host, SHARED_HOSTING_DOMAINS); }
-  const SOLO_URL_DOMAINS = ['amazonaws.com','cloudfront.net','googleusercontent.com','googleapis.com','sites.google.com','docs.google.com',
+  const SOLO_URL_DOMAINS = [...ESPACIOS_DE_EMPRESA,
+    'graph.org','telegram.dog','telegram.me','legra.ph','discord.gg','medium.com','surveymonkey.com','surveygizmo.com','alchemer.com','zohopublic.com','zfrmz.com','form.run',
+    '123formbuilder.com','cognitoforms.com','formstack.com','smartsheet.com','forms.app','fillout.com','paperform.co','formsite.com','wufoo.com','jotform.me','jotform.us',
+    'jotfor.ms','hsforms.com','gamma.app','coda.io','clickup.com','miro.com','padlet.com','evernote.com','lucid.app','pcloud.com','pcloud.link','terabox.com','4shared.com',
+    'krakenfiles.com','pixeldrain.com','uploadfiles.io','files.fm','icedrive.net','workupload.com','file.io','fromsmash.com','transfernow.net','swisstransfer.com',
+    'sendgb.com','we.tl','issuu.com','scribd.com','slideshare.net','prezi.com','flipsnack.com','dochub.com','pandadoc.com','justpaste.it','rentry.co','rentry.org',
+    'controlc.com','write.as','huggingface.co','codepen.io','cdpn.io','codesandbox.io','jsfiddle.net','replit.com','codeberg.org','gitbook.com','behance.net','flickr.com',
+    'gyazo.com','prnt.sc','soundcloud.com','eventbrite.com','calendly.com','bio.site','solo.to','campsite.bio','lnk.bio','linkin.bio','msha.ke','hoo.be','about.me',
+    'allmylinks.com','milkshake.app','direct.me','flow.page','mailchi.mp','list-manage.com','sendgrid.net','signal.me','signal.group','line.me','viber.com','m.me','vk.me',
+    'app.link','page.link','onelink.me','smart.link','sng.link','adj.st','qr.io','wix.com','akamai.net','akamaized.net','akamaihd.net','akamaiedge.net','edgekey.net',
+    'edgesuite.net','fastly.net','cdn77.org','cloudflare.net','trafficmanager.net','awsapps.com',
+    'amazonaws.com','cloudfront.net','googleusercontent.com','googleapis.com','sites.google.com','docs.google.com',
     'drive.google.com','script.google.com','forms.gle','appspot.com','firebaseapp.com','web.app','blogspot.com','translate.goog',
     'sharepoint.com','1drv.ms','onedrive.live.com','windows.net','azurewebsites.net','github.io','githubusercontent.com','gist.github.com',
     'cloudinary.com','imgur.com','ibb.co','postimg.cc','discord.com','discordapp.com','discordapp.net','telegra.ph','pastebin.com',
@@ -185,7 +215,7 @@
     'lynk.id','mez.ink','taplink.cc','beacons.ai','bio.link',
     'azureedge.net','azurestaticapps.net','firebaseio.com','dropboxapi.com','cdn.shopify.com','airtable.com','tally.so','doc.clickup.com','docs.zoho.com','larksuite.com','create.piktochart.com','hipdf.com','imgbb.com','paste.ee','hastebin.com','anonfiles.com','dropmefiles.com','filetransfer.io','tmpfiles.org','ufile.io','sendspace.com','mydrive.ch','usrfiles.com','spideroak.com','ws.onehub.com','share.sender.net','public.3.basecamp.com','webhook.site'];
   function soloUrlHost(host){
-    if(isIpHost(host) || matchSufijo(host, SOLO_URL_DOMAINS) || matchSufijo(host, SHORTENERS)) return true;
+    if(isIpHost(host) || esSufijoPublico(host) || matchSufijo(host, SOLO_URL_DOMAINS) || matchSufijo(host, SHORTENERS)) return true;
     const raiz = sharedHostingMatch(host);
     return !!raiz && (host === raiz || host === 'www.' + raiz);
   }
@@ -194,7 +224,7 @@
     const partes = host.split('.');
     if(partes.length <= 2) return host;
     const ult2 = partes.slice(-2).join('.');
-    if(SUFIJOS_DOBLES.includes(ult2)) return partes.slice(-3).join('.');
+    if(SUFIJOS_DOBLES.includes(ult2) || SUFIJOS_DE_REGISTRO.includes(ult2)) return partes.slice(-3).join('.');
     return ult2;
   }
   function punyDecode(input){
@@ -532,6 +562,7 @@
     const protegido = trustedDomainMatch(host);
     const conocido = !!(oficialDe || protegido);
     const plataforma = protegido ? null : sharedHostingMatch(host);
+    const enEmpresa = ESPACIOS_DE_EMPRESA.includes(plataforma);
     const propio = plataforma ? (host === plataforma ? '' : host.slice(0, -plataforma.length - 1)) : host;
     const esIp = isIpHost(host), ipPrivada = esIp && esIpPrivada(host);
     if(plataforma === 'translate.goog' && propio && !parsed.usuario){
@@ -600,6 +631,10 @@
           add(40, `Usa letras de otro alfabeto que se ven iguales a las latinas (“${unicode}”)${marcaHit ? ' para imitar a ' + marcaHit.b.nombre : ''}.`, 'Homógrafo / punycode');
         }
       }
+      if(enEmpresa && marcaHit && !marcaHit.b.gancho && marcaHit.tipo !== 'typo' && !esIdn && !SUSPICIOUS_WORDS.some(w => propio.replace(marcaHit.clave, '').includes(w))){
+        add(5, `Es un espacio de trabajo en ${plataforma} que lleva el nombre ${deNombre(marcaHit.b.nombre)}. Muchas entidades los usan de verdad: confirma que te lo envió la entidad.`, 'Info');
+        marcaHit = null;
+      }
       if(marcaHit){
         const oficial = marcaHit.b.oficiales[0];
         const {clave, tipo, b} = marcaHit;
@@ -633,7 +668,7 @@
       if(wordHost) add(12, `El dominio contiene la palabra “${wordHost}”, típica de páginas que buscan generar urgencia.`, 'Palabra de urgencia');
       else if(wordPath) add(5, `La ruta contiene la palabra “${wordPath}”.`, 'Palabra de urgencia');
       if(imita && (wordHost || wordPath) && tldRiesgo) add(18, 'Junta el nombre de una marca, una palabra de urgencia y una extensión riesgosa: así se arma la mayoría de las páginas falsas.', 'Typosquatting de marca');
-      if(plataforma && !imita && ruta.length > 1){
+      if(plataforma && !enEmpresa && !imita && ruta.length > 1){
         const b = BRANDS.find(x => x.claves.some(k => ruta.split(/[\/._-]+/).includes(k)));
         const e = b || ruta.split('/').slice(0, 10).map(t => nombraAlEstado(esqueleto(t.replace(/\./g, '-')), true)).find(Boolean);
         if(e) add(20, `Es una página gratuita en ${plataforma} que usa el nombre ${deNombre(e.nombre)} en su dirección.`, 'Hosting instantáneo sospechoso');
@@ -670,5 +705,5 @@
     const m = Math.max(0, ...puntajes.filter(([f]) => APOYO.independientes.includes(f)).map(([, p]) => p));
     return m >= APOYO.desde ? m + APOYO.suma : 0;
   }
-  return {nombraAlEstado, SHORTENERS, DR_OFFICIAL, TRUSTED_DOMAINS, SHARED_HOSTING_DOMAINS, SOLO_URL_DOMAINS, BRANDS, matchSufijo, trustedDomainMatch, sharedHostingMatch, soloUrlHost, esOficialRD, dominioRegistrable, hostAUnicode, extractHost, isIpHost, esDominioValido, pareceCorreo, sanearUrl, ocultarTokens, listaTipos, runHeuristics, puntosPorAntiguedad, puntajeConApoyo};
+  return {nombraAlEstado, SHORTENERS, DR_OFFICIAL, TRUSTED_DOMAINS, SHARED_HOSTING_DOMAINS, SOLO_URL_DOMAINS, ESPACIOS_DE_EMPRESA, BRANDS, matchSufijo, esSufijoPublico, trustedDomainMatch, sharedHostingMatch, soloUrlHost, esOficialRD, dominioRegistrable, hostAUnicode, extractHost, isIpHost, esDominioValido, pareceCorreo, sanearUrl, ocultarTokens, listaTipos, runHeuristics, puntosPorAntiguedad, puntajeConApoyo};
 });
