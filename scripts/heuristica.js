@@ -7,7 +7,8 @@
   'use strict';
   const TLD_ALTO = ['tk','ml','ga','cf','gq','zip','mov','top','xyz','icu','cyou','sbs','cfd','rest','buzz','monster','quest','gdn','loan','click','bid','men','win','party','science','accountant','download','review','wang','surf','mom','lol'];
   const TLD_MEDIO = ['work','link','cam','fit','support','fun','live','stream','cc','rocks','online','site','store','shop','vip','info'];
-  const SHORTENERS = ['bit.ly','tinyurl.com','t.co','goo.gl','ow.ly','is.gd','v.gd','buff.ly','cutt.ly','rebrand.ly','shorte.st','tiny.cc',
+  const SHORTENERS = ['c.gle','goo.su','3.ly','bli.nk','bl.ink','cutit.org','fox.ly','gg.gg','git.io','han.gl','hoy.kr','kurzelinks.de','kutt.it','lstu.fr','oe.cd','rip.to','s2r.co','san.aq','soo.gd','spoo.me','t2mio.com','tinu.be','urlr.me','vo.la','bitly.kr','linksplit.io',
+    'bit.ly','tinyurl.com','t.co','goo.gl','ow.ly','is.gd','v.gd','buff.ly','cutt.ly','rebrand.ly','shorte.st','tiny.cc',
     'n9.cl','acortar.link','t.ly','rb.gy','shorturl.at','s.id','lnkd.in','da.gd','qrco.de','bit.do','cut.do','me2.do','vgd.vg','tr.ee','urlz.fr','qr.link','qr.codes','qr.fm','me-qr.com','ead.me','bitly.cx','linkify.ru','urlto.me'];
   const SUSPICIOUS_WORDS = ['login','secure','verify','verificacion','verificar','confirmar','cuenta','account','update','actualizar','bloqueado','bloqueada','suspendida','password','clave','recuperar','soporte','banco','seguridad','premio','reembolso',
     'verified','validate','cancelar','cancelacion','debito','tarjeta','desbloquear','desbloqueo','reactivar','validar','validacion','token','pago','cobro','transferencia'];
@@ -87,7 +88,60 @@
   ];
   const DR_OFFICIAL = ['gob.do','gov.do','mil.do','edu.do','bhd.com.do','bhdleon.com.do','popularenlinea.com','bpd.com.do','banreservas.com','banreservas.com.do','scotiabank.com.do','apap.com.do','claro.com.do','altice.com.do','edesur.com.do','edenorte.com.do','edeeste.com.do','viva.com.do',
     'bsc.com.do','promerica.com.do','banesco.com.do','blh.com.do','bancoademi.com.do','qik.do','cardnet.com.do','azul.com.do','afpcrecer.com.do','humano.com.do','segurosreservas.com','universal.com.do'];
-  const SHARED_HOSTING_DOMAINS = [
+  const DNS_DINAMICO = `
+    001www.com 16-b.it 1cooldns.com 2288.org 25u.com 2bd.net 2mydns.net 2waky.com 3-a.net 32-b.it 3utilities.com 4cloud.click 4dq.com 4pu.com 64-b.it 6600.org 7766.org
+    8800.org 8866.org 9966.org access.ly acmetoy.com almostmy.com americanunfinished.com as19557.net at-band-camp.net ath.cx authorizeddns.net authorizeddns.org
+    authorizeddns.us b0tnet.com barrel-of-knowledge.info barrell-of-knowledge.info better-than.tv bigmoney.biz blogdns.com blogdns.net blogdns.org blogsite.org
+    blogsyte.com boldlygoingnowhere.org bounceme.net brasilia.me broke-it.net bumbleshrimp.com buyshouses.net cable-modem.org camdvr.org casacam.net cechire.com
+    changeip.biz changeip.co changeip.net changeip.org changeip.us ciscofreak.com cleansite.biz cleansite.info cleansite.us collegefan.org couchpotatofries.org
+    damnserver.com ddns.cam ddns.info ddns.me ddns.mobi ddns.ms ddns.us ddnsfree.com ddnsgeek.com ddnsguru.com dhcp.biz ditchyourip.com dns-dns.com dns-report.com
+    dns-stuff.com dns.army dns.navy dns04.com dns05.com dns1.us dns2.us dnsalias.com dnsalias.net dnsalias.org dnsdojo.com dnsdojo.net dnsdojo.org dnsdyn.net dnset.com
+    dnsfailover.net dnsfor.me dnsget.org dnsiskinky.com dnsking.ch dnslive.net dnsrd.com dnsup.net does-it.net doesntexist.com doesntexist.org dontexist.com dontexist.net
+    dontexist.org doomdns.com doomdns.org dsmtp.biz dsmtp.com dtdns.org dubya.biz dubya.info dubya.net dubya.us duia.eu duia.ro duia.us dumb1.com dvrcam.info dvrdns.org
+    dyn-o-saur.com dynalias.com dynalias.net dynalias.org dynamic-dns.net dynamicdns.biz dynathome.net dyndns-at-home.com dyndns-at-work.com dyndns-blog.com
+    dyndns-free.com dyndns-home.com dyndns-ip.com dyndns-mail.com dyndns-office.com dyndns-pics.com dyndns-remote.com dyndns-server.com dyndns-web.com dyndns-wiki.com
+    dyndns-work.com dyndns.biz dyndns.info dyndns.org dyndns.tv dyndns.ws dynip.org dynns.com dynserv.org dynssl.com dynuddns.com dynuddns.net eating-organic.net
+    eatuo.com edns.biz endofinternet.net endofinternet.org endoftheinternet.org esmtp.biz est-a-la-maison.com est-a-la-masion.com est-le-patron.com est-mon-blogueur.com
+    ezgateway.net ezua.com fantasyleague.cc faqserv.com fartit.com flashhub.net for-better.biz for-more.biz for-our.info for-some.biz for-the.biz forgot.her.name
+    forgot.his.name forumz.info freeddns.com freeddns.me freeddns.org freeddns.tokyo freeddns.uk freeddns.us freedynamicdns.net freedynamicdns.org freetcp.com freewww.biz
+    freewww.info from-ak.com from-al.com from-ar.com from-az.net from-ca.com from-co.net from-ct.com from-dc.com from-de.com from-fl.com from-ga.com from-hi.com
+    from-ia.com from-id.com from-il.com from-in.com from-ks.com from-ky.com from-la.net from-ma.com from-md.com from-me.org from-mi.com from-mn.com from-mo.com
+    from-ms.com from-mt.com from-nc.com from-nd.com from-ne.com from-nh.com from-nj.com from-nm.com from-nv.com from-ny.net from-oh.com from-ok.com from-or.com
+    from-pa.com from-pr.com from-ri.com from-sc.com from-sd.com from-tn.com from-tx.com from-ut.com from-va.com from-vt.com from-wa.com from-wi.com from-wv.com
+    from-wy.com ftp1.biz ftpaccess.cc ftpserver.biz fuettertdasnetz.de game-host.org game-server.cc geekgalaxy.com getmyip.com gets-it.net gettrials.com giize.com
+    go.dyndns.org golffan.us got-game.org gotdns.com gotdns.org gr8domain.biz gr8name.biz groks-the.info groks-this.info gslb.biz gslb.eu gslb.info gslb.us gslb.ws
+    ham-radio-op.net health-carereform.com here-for-more.info hicam.net hobby-site.com hobby-site.org home.dyndns.org homedns.org homeftp.net homeftp.org homeip.net
+    homelinux.com homelinux.net homelinux.org homesecuritymac.com homesecuritypc.com homeunix.com homeunix.net homeunix.org homingbeacon.net hopto.me hosthampster.com
+    https443.net https443.org iamallama.com ikwb.com ilovecollege.info in-the-band.net instanthq.com iownyour.biz iownyour.org is-a-anarchist.com is-a-blogger.com
+    is-a-bookkeeper.com is-a-bruinsfan.org is-a-bulls-fan.com is-a-candidate.org is-a-caterer.com is-a-celticsfan.org is-a-chef.com is-a-chef.net is-a-chef.org
+    is-a-conservative.com is-a-cpa.com is-a-cubicle-slave.com is-a-democrat.com is-a-designer.com is-a-doctor.com is-a-financialadvisor.com is-a-geek.com is-a-geek.net
+    is-a-geek.org is-a-green.com is-a-guru.com is-a-hard-worker.com is-a-hunter.com is-a-knight.org is-a-landscaper.com is-a-lawyer.com is-a-liberal.com
+    is-a-libertarian.com is-a-linux-user.org is-a-llama.com is-a-musician.com is-a-nascarfan.com is-a-nurse.com is-a-painter.com is-a-patsfan.org is-a-personaltrainer.com
+    is-a-photographer.com is-a-player.com is-a-republican.com is-a-rockstar.com is-a-socialist.com is-a-soxfan.org is-a-student.com is-a-teacher.com is-a-techie.com
+    is-a-therapist.com is-an-accountant.com is-an-actor.com is-an-actress.com is-an-anarchist.com is-an-artist.com is-an-engineer.com is-an-entertainer.com is-by.us
+    is-certified.com is-found.org is-gone.com is-into-anime.com is-into-cars.com is-into-cartoons.com is-into-games.com is-leet.com is-lost.org is-not-certified.com
+    is-saved.org is-slick.com is-uberleet.com is-very-bad.org is-very-evil.org is-very-good.org is-very-nice.org is-very-sweet.org is-with-theband.com isa-geek.com
+    isa-geek.net isa-geek.org isa-hockeynut.com isasecret.com issmarterthanyou.com isteingeek.de istmein.de itemdb.com itsaol.com jetos.com jkub.com jo3.org
+    jungleheart.com justdied.com kicks-ass.net kicks-ass.org knowsitall.info land-4-sale.us lebtimnetz.de leitungsen.de lflink.com lflinkup.com lflinkup.net lflinkup.org
+    likes-pie.com likescandy.com line.pm loginto.me longmusic.com loseyourip.com mefound.com merseine.com merseine.org mine.nu misconfused.org misecure.com mlbfan.org
+    mmafan.biz moneyhome.biz mrbasic.com mrbonus.com mrface.com mrslove.com my03.com myactivedirectory.com mydad.info myddns.biz myddns.com myddns.me mydissent.net
+    myeffect.net myftp.info myftp.org myiphost.com mylftv.com mymediapc.net mymom.info mynetav.com mynetav.net mynetav.org mynumber.org mypets.ws myphotos.cc mypi.co
+    mypicture.info mypop3.net mypop3.org mypsx.net mysecondarydns.com mysecuritycamera.com mysecuritycamera.net mysecuritycamera.org mysynology.net mytunnel.org myvnc.com
+    mywww.biz myz.info neat-url.com net-freaks.com nflfan.org nhlfan.net ninth.biz now-dns.net now-dns.org nowddns.com ns01.biz ns01.info ns01.us ns02.biz ns02.info
+    ns02.us ns1.name ns2.name ns3.name ntdll.top ocry.com office-on-the.net on-the-web.tv onedumb.com onmypc.biz onmypc.info onmypc.net onmypc.org onmypc.us onthewifi.com
+    ooguy.com opik.net organiccrap.com otzo.com ourhobby.com ownip.net pgafan.net podzone.net podzone.org point2this.com pointto.us port25.biz
+    privatizehealthinsurance.net proxydns.com qhigh.com qpoe.com quicksytes.com read-books.org readmyblog.org rebatesrule.net redirectme.net remotecam.nu remotewire.net
+    roxa.org run.place saves-the-whales.com scrapper-site.net scrapping.cc securitytactics.com selfip.biz selfip.com selfip.info selfip.net selfip.org sells-for-less.com
+    sells-for-u.com sells-it.net sellsyourhome.org sendsmtp.com servebbs.com servebbs.net servebbs.org servebeer.com serveblog.net servecounterstrike.com
+    serveexchange.com serveftp.com serveftp.net serveftp.org servegame.com servegame.org servehalflife.com servehumour.com serveirc.com serveminecraft.net servemp3.com
+    servep2p.com servepics.com servequake.com servesarcasm.com serveuser.com serveusers.com sexidude.com sexxxy.biz shacknet.biz shacknet.us shaqnet.nu simple-url.com
+    sixth.biz soundcast.me space-to-rent.com squirly.info ssmailer.com stuff-4-sale.org stuff-4-sale.us stufftoread.com tcp4.me teaches-yoga.com tftpd.net theworkpc.com
+    thruhere.net toh.info toshibanetcam.com toythieves.com traeumtgerade.de trickip.net trickip.org ufcfan.org unusualperson.com v6.army v6.navy v6.rocks viewdns.net
+    vizvaz.com vpndns.net webhop.biz webhop.info webhop.me webhop.net webhop.org webok.net wifizone.org wikaba.com work.gd workisboring.com worse-than.tv
+    writesthisblog.com www1.biz wwwhost.biz wwwhost.us x24hr.com x3322.net x443.pw xubi.org xxuz.com xxxy.biz xxxy.info ydns.eu ygto.com youdontcare.com yourtrap.com
+    yyuyy.com zyns.com zzux.com`.trim().split(/\s+/);
+
+  const SHARED_HOSTING_DOMAINS = [...DNS_DINAMICO,
     'cloudinary.com', 'imgur.com', 'ibb.co', 'postimg.cc',
     'discord.com', 'discordapp.com', 'cdn.discordapp.com', 'media.discordapp.net',
     'telegra.ph', 'pastebin.com',
@@ -251,10 +305,10 @@
   const MARCA = '[OCULTO]';
   const NOMBRES_EXACTOS = new Set(['code','sid','key','pin','sig','nonce','state','ticket','user','usuario','username',
     'login','mail','tel','movil','account','cuenta','iban','dni','documento','ssn','pass','pwd','saml','samlresponse',
-    'samlrequest','hash','mfa','vcode','magic','u','e','p','id','uid','userid','cid','rut','nit','curp','nss']);
+    'samlrequest','hash','mfa','vcode','magic','u','e','p','id','uid','userid','cid','rut','nit','curp','nss','sess','pw','psw','pss','cred','otc','tan','cod']);
   const FRAGMENTOS = ['token','passw','contrasen','clave','secret','session','sesion','apikey','otp','jwt','cedula',
     'credential','credencial','signature','firma','cvv','cvc','tarjeta','card','email','correo','phone','telefono',
-    'celular','whatsapp','auth','bearer','cookie','verif','recovery','reset','invite','invitacion','oauth','amz','goog'];
+    'celular','whatsapp','auth','bearer','cookie','verif','recovery','reset','invite','invitacion','oauth','amz','goog','sessid','codigo','code'];
   const RE_EMAIL = /[A-Za-z0-9._%+-]+(@|%40)[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
   const RE_CEDULA = /(^|[^0-9])\d{3}[- .]?\d{7}[- .]?\d([^0-9]|$)/;
   const RE_TEL_DO = /(^|[^0-9])(\+?1[- .]?)?\(?(809|829|849)\)?[- .]?\d{3}[- .]?\d{4}([^0-9]|$)/;
@@ -296,6 +350,20 @@
     if(/\d{10,}/.test(v)) return 'numero';
     return null;
   }
+  const PASO_CUENTA = /^(reset|restablec\w*|recover\w*|recuper\w*|verif\w*|confirm\w*|activ\w*|validat\w*|validar|invit\w*|unsubscribe|magic\w*|token|otp|auth|oauth|sso|session|sesion|passw\w*|contrasena|clave|codigo|code|unlock|desbloque\w*)$/;
+  const esPasoCuenta = s => String(s).toLowerCase().split(/[-_.]/).some(p => PASO_CUENTA.test(p));
+  function pareceCodigo(v){
+    if(/^\d{4,}$/.test(v)) return true;
+    if(!/^[A-Za-z0-9_-]{5,}$/.test(v)) return false;
+    const saltos = (v.match(/[a-z][A-Z]/g) || []).length;
+    if(saltos < 2 && /^([a-z]+\d{0,2}|\d{1,4})([-_]([a-z]+\d{0,2}|\d{1,4}))*$/i.test(v)) return false;
+    return saltos >= 3 || (/\d/.test(v) && /[A-Za-z]/.test(v));
+  }
+  const NOMBRES_COMUNES = /^(utm\w*|lang|hl|locale|ref|page|pagina|step|paso|ver|version|cat|categoria|source|campaign|format|size|theme)$/;
+  function valorOpaco(nombre, valor){
+    if(NOMBRES_COMUNES.test(String(nombre).toLowerCase())) return false;
+    return /^\d{5,}$/.test(valor) || (valor.length >= 6 && /\d/.test(valor) && /[A-Za-z]/.test(valor) && !/^[\w-]+(\.[\w-]+)+(\/|$)/.test(valor) && !/^\//.test(valor));
+  }
   function sanearUrl(entrada, profundidad){
     profundidad = profundidad || 0;
     let u;
@@ -304,14 +372,14 @@
     const tipos = new Set();
     if(u.username || u.password){ u.username = ''; u.password = ''; tipos.add('credenciales'); }
     if(u.hash){ if(/[=@]/.test(u.hash) || tipoSensible(u.hash.slice(1))) tipos.add('fragmento'); u.hash = ''; }
-    u.pathname = u.pathname.split('/').map(seg => seg.split(';').map((parte, i) => {
+    u.pathname = u.pathname.split('/').map((seg, k, segs) => seg.split(';').map((parte, i) => {
       const eq = parte.indexOf('=');
       if(i > 0 && eq > 0){
         const nombre = parte.slice(0, eq);
         if(nombreSensible(nombre) || tipoSensible(parte.slice(eq + 1))){ tipos.add('parametro'); return nombre + '=' + MARCA; }
         return parte;
       }
-      const t = tipoSensible(parte);
+      const t = tipoSensible(parte) || (k > 0 && esPasoCuenta(segs[k - 1]) && pareceCodigo(parte) ? 'codigo' : null);
       if(t){ tipos.add(t); return MARCA; }
       return parte;
     }).join(';')).join('/');
@@ -325,7 +393,7 @@
           if(dentro){ dentro.tipos.forEach(x => tipos.add(x)); return [nombre, dentro.url]; }
           tipos.add('parametro'); return [nombre, MARCA];
         }
-        const t = tipoSensible(valor);
+        const t = tipoSensible(valor) || (valorOpaco(nombre, valor) ? 'parametro' : null);
         if(t){ tipos.add(t); return [nombre, MARCA]; }
         return [nombre, valor];
       });
@@ -340,7 +408,7 @@
     return {url: r.url, oculto: r.tipos.length > 0, tipos: r.tipos};
   }
   const NOMBRE_TIPO = {credenciales: 'usuario y clave', fragmento: 'datos tras la “#”', parametro: 'parámetros de sesión o de identidad',
-    correo: 'un correo', tarjeta: 'un número de tarjeta', cedula: 'una cédula', telefono: 'un teléfono', token: 'un token de sesión', numero: 'un número largo'};
+    correo: 'un correo', tarjeta: 'un número de tarjeta', cedula: 'una cédula', telefono: 'un teléfono', token: 'un token de sesión', codigo: 'un código de un solo uso', numero: 'un número largo'};
   function listaTipos(tipos){
     const n = tipos.filter(t => t !== 'fragmento' || tipos.length === 1).map(t => NOMBRE_TIPO[t]).filter(Boolean);
     if(n.length <= 1) return n[0] || 'datos personales';
