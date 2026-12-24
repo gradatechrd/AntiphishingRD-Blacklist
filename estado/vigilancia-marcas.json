@@ -1,5 +1,5 @@
 {
- "pausaHasta": 1798108096648,
+ "pausaHasta": 1798134429241,
  "terminos": {
   "apaprd": "2026-12-24T09:27:24.630Z",
   "app-banreservas": "2026-12-23T03:14:48.452Z",
@@ -14,12 +14,14 @@
   "asociacionpopular": "2026-12-24T02:41:52.261Z",
   "bancobhd": "2026-12-23T22:07:58.612Z",
   "bancopopularrd": "2026-12-23T10:26:34.712Z",
+  "bancosantacruz": "2026-12-24T16:46:43.825Z",
   "banreserva": "2026-12-22T22:56:25.539Z",
   "bhdleon": "2026-12-23T22:07:33.313Z",
   "login-banreservas": "2026-12-23T03:15:13.832Z",
   "mibhd": "2026-12-24T02:41:26.867Z",
   "mipopularenlinea": "2026-12-23T17:30:37.104Z",
   "popular-enlinea": "2026-12-23T17:30:11.714Z",
+  "promericard": "2026-12-24T16:47:09.241Z",
   "scotiabank-rd": "2026-12-24T09:28:16.648Z",
   "scotiabankrd": "2026-12-24T09:27:51.171Z"
  },
