@@ -1,4 +1,4 @@
-# Script RouterOS. Generado por AntiPhishingRD (2026-12-24T00:07:21.670Z).
+# Script RouterOS. Generado por AntiPhishingRD (2026-12-24T00:12:34.145Z).
 # Importar con: /import file-name=mikrotik-antiphishingrd.rsc
 /ip dns static
 remove [find comment="AntiPhishingRD"]
@@ -91,6 +91,7 @@ add name=quietsurfwi.help type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=rdm.91yunma.cn type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=ryo.gamer.free type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=samiksha.com.sg type=A address=0.0.0.0 comment="AntiPhishingRD"
+add name=sbcglobal-signing-verify-9f513d.webflow.io type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=scooter.cozyvistany.com type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=sdufkghdfshds.cfd type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=serenaenergia.online type=A address=0.0.0.0 comment="AntiPhishingRD"

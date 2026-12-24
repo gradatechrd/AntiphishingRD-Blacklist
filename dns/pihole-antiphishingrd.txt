@@ -1,4 +1,4 @@
-# Lista Pi-hole (formato hosts). Generado por AntiPhishingRD (2026-12-24T00:07:21.670Z).
+# Lista Pi-hole (formato hosts). Generado por AntiPhishingRD (2026-12-24T00:12:34.145Z).
 0.0.0.0 02teste.cc
 0.0.0.0 0rder-ver1f2345.com
 0.0.0.0 1profitdeal.com
@@ -88,6 +88,7 @@
 0.0.0.0 rdm.91yunma.cn
 0.0.0.0 ryo.gamer.free
 0.0.0.0 samiksha.com.sg
+0.0.0.0 sbcglobal-signing-verify-9f513d.webflow.io
 0.0.0.0 scooter.cozyvistany.com
 0.0.0.0 sdufkghdfshds.cfd
 0.0.0.0 serenaenergia.online

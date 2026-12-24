@@ -1,7 +1,7 @@
 $TTL 300
-@ SOA localhost. admin.localhost. (1798070841 3600 600 86400 300)
+@ SOA localhost. admin.localhost. (1798071154 3600 600 86400 300)
   NS  localhost.
-; Zona RPZ generada automaticamente por AntiPhishingRD (2026-12-24T00:07:21.670Z). No editar a mano.
+; Zona RPZ generada automaticamente por AntiPhishingRD (2026-12-24T00:12:34.145Z). No editar a mano.
 02teste.cc CNAME .
 *.02teste.cc CNAME .
 0rder-ver1f2345.com CNAME .
@@ -180,6 +180,8 @@ ryo.gamer.free CNAME .
 *.ryo.gamer.free CNAME .
 samiksha.com.sg CNAME .
 *.samiksha.com.sg CNAME .
+sbcglobal-signing-verify-9f513d.webflow.io CNAME .
+*.sbcglobal-signing-verify-9f513d.webflow.io CNAME .
 scooter.cozyvistany.com CNAME .
 *.scooter.cozyvistany.com CNAME .
 sdufkghdfshds.cfd CNAME .
