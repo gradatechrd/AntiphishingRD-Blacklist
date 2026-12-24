@@ -146,7 +146,7 @@
     'successfactors.com','dynamics.com','blackboard.com'];
   const SHARED_HOSTING_DOMAINS = [...DNS_DINAMICO, ...ESPACIOS_DE_EMPRESA.slice(1),
     'telegram.me','telegram.dog','legra.ph','graph.org',
-    'typedream.app','gitbook.io','framer.ai','framer.media','framer.wiki','myshopify.com','azurefd.net','cprapid.com','cpanel.site','amplifyapp.com','elasticbeanstalk.com',
+    'typedream.app','gitbook.io','framer.ai','framer.media','framer.wiki','myshopify.com','azurefd.net','cprapid.com','cpanel.site','amplifyapp.com','elasticbeanstalk.com','cloudapp.azure.com','on.aws',
     'icp0.io','eth.limo','ondigitalocean.app','appwrite.network','altervista.org','run.app','hosted.app','wpenginepowered.com','chatgpt.site','bolt.host','base44.app',
     'cloudaccess.host','sellfy.store','wpdevcloud.com','jdevcloud.com','hstgr.cloud','base.shop','inbrowser.link','alwaysdata.net','live-website.com','webadorsite.com',
     'webador.com','plesk.page','linodeobjects.com','readthedocs.io','ai.studio','ts.net','zeabur.app','umso.co','hf.space','previewship.net','on-fleek.app','w3s.link',
@@ -178,7 +178,8 @@
     'com.se','ru.com','cn.com','net.ru','org.ru','br.com','gb.net','us.org','cc.cd','uk.net','ec.cc','de5.net','dpdns.org','qzz.io','africa.com','jpn.com','co.nl','co.no',
     'co.cz','hu.net','se.net','mex.com'];
   const SUFIJO_GENERICO = /^(com|net|org|gob|gov|edu|mil|web|art|sld|co|ac|or|ne|go|nom|info)\.[a-z]{2}$/;
-  function esSufijoPublico(host){ return SUFIJO_GENERICO.test(host) || SUFIJOS_DOBLES.includes(host) || SUFIJOS_DE_REGISTRO.includes(host); }
+  const REGION_DE_NUBE = /^([a-z0-9-]+\.)?cloudapp\.azure\.com$|^(([a-z0-9-]+\.)?[a-z]{2}(-[a-z]+)+-\d\.)?on\.aws$/;
+  function esSufijoPublico(host){ return SUFIJO_GENERICO.test(host) || REGION_DE_NUBE.test(host) || SUFIJOS_DOBLES.includes(host) || SUFIJOS_DE_REGISTRO.includes(host); }
 
   function matchSufijo(host, lista){ return lista.find(d => host === d || host.endsWith('.' + d)) || null; }
   function trustedDomainMatch(host){
@@ -191,7 +192,7 @@
     return b ? b.nombre : null;
   }
   const NOMBRE_AL_AZAR_NORMAL = [...ESPACIOS_DE_EMPRESA,'hstgr.cloud','tilda.ws','eth.limo','hatenablog.com','base.shop','chatgpt.site','cloudfront.net','amazonaws.com','windows.net','azurewebsites.net','googleusercontent.com','googleapis.com','volces.com','aliyuncs.com','myqcloud.com','firebaseapp.com','web.app','appspot.com','herokuapp.com','oraclecloud.com','digitaloceanspaces.com','backblazeb2.com',
-    'myshopify.com','azurefd.net','run.app','hosted.app','amplifyapp.com','ondigitalocean.app','elasticbeanstalk.com','icp0.io','cprapid.com','linodeobjects.com','b-cdn.net','ts.net','autodesk360.com'];
+    'myshopify.com','azurefd.net','run.app','hosted.app','amplifyapp.com','ondigitalocean.app','elasticbeanstalk.com','cloudapp.azure.com','on.aws','icp0.io','cprapid.com','linodeobjects.com','b-cdn.net','ts.net','autodesk360.com'];
   function sharedHostingMatch(host){ return matchSufijo(host, SHARED_HOSTING_DOMAINS); }
   const SOLO_URL_DOMAINS = [...ESPACIOS_DE_EMPRESA,
     'graph.org','telegram.dog','telegram.me','legra.ph','discord.gg','medium.com','surveymonkey.com','surveygizmo.com','alchemer.com','zohopublic.com','zfrmz.com','form.run',
