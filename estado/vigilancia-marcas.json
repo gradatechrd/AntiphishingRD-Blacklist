@@ -1,6 +1,7 @@
 {
- "pausaHasta": 1798083712261,
+ "pausaHasta": 1798108096648,
  "terminos": {
+  "apaprd": "2026-12-24T09:27:24.630Z",
   "app-banreservas": "2026-12-23T03:14:48.452Z",
   "banco-bhd": "2026-12-24T02:41:01.450Z",
   "bancopopular-rd": "2026-12-23T10:27:15.332Z",
@@ -18,7 +19,9 @@
   "login-banreservas": "2026-12-23T03:15:13.832Z",
   "mibhd": "2026-12-24T02:41:26.867Z",
   "mipopularenlinea": "2026-12-23T17:30:37.104Z",
-  "popular-enlinea": "2026-12-23T17:30:11.714Z"
+  "popular-enlinea": "2026-12-23T17:30:11.714Z",
+  "scotiabank-rd": "2026-12-24T09:28:16.648Z",
+  "scotiabankrd": "2026-12-24T09:27:51.171Z"
  },
  "cola": {},
  "vistos": {

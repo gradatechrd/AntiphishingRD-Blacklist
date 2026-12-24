@@ -1,4 +1,4 @@
-# Script RouterOS. Generado por AntiPhishingRD (2026-12-24T03:46:40.031Z).
+# Script RouterOS. Generado por AntiPhishingRD (2026-12-24T09:34:25.700Z).
 # Importar con: /import file-name=mikrotik-antiphishingrd.rsc
 /ip dns static
 remove [find comment="AntiPhishingRD"]
@@ -102,6 +102,7 @@ add name=societegeneral-securedaccount.fr type=A address=0.0.0.0 comment="AntiPh
 add name=software-gateway.click type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=superats.top type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=teams-cloud.live type=A address=0.0.0.0 comment="AntiPhishingRD"
+add name=tracking.taxescope.com type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=trk.kontentcloudclub.com type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=users.atw.hu type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=verifiedbadge-azex.vercel.app type=A address=0.0.0.0 comment="AntiPhishingRD"

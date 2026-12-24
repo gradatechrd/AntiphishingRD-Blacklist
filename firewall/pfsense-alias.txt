@@ -1,5 +1,5 @@
 # Feed de dominios bloqueados para pfSense (pfBlockerNG DNSBL) y OPNsense
-# (bloqueador de dominios de Unbound). Generado por AntiPhishingRD (2026-12-24T03:46:40.031Z).
+# (bloqueador de dominios de Unbound). Generado por AntiPhishingRD (2026-12-24T09:34:25.700Z).
 02teste.cc
 0rder-ver1f2345.com
 1profitdeal.com
@@ -100,6 +100,7 @@ societegeneral-securedaccount.fr
 software-gateway.click
 superats.top
 teams-cloud.live
+tracking.taxescope.com
 trk.kontentcloudclub.com
 users.atw.hu
 verifiedbadge-azex.vercel.app

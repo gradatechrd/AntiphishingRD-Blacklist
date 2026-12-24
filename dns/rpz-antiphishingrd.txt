@@ -1,7 +1,7 @@
 $TTL 300
-@ SOA localhost. admin.localhost. (1798084000 3600 600 86400 300)
+@ SOA localhost. admin.localhost. (1798104865 3600 600 86400 300)
   NS  localhost.
-; Zona RPZ generada automaticamente por AntiPhishingRD (2026-12-24T03:46:40.031Z). No editar a mano.
+; Zona RPZ generada automaticamente por AntiPhishingRD (2026-12-24T09:34:25.700Z). No editar a mano.
 02teste.cc CNAME .
 *.02teste.cc CNAME .
 0rder-ver1f2345.com CNAME .
@@ -202,6 +202,8 @@ superats.top CNAME .
 *.superats.top CNAME .
 teams-cloud.live CNAME .
 *.teams-cloud.live CNAME .
+tracking.taxescope.com CNAME .
+*.tracking.taxescope.com CNAME .
 trk.kontentcloudclub.com CNAME .
 *.trk.kontentcloudclub.com CNAME .
 users.atw.hu CNAME .

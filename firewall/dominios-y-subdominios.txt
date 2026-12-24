@@ -198,6 +198,8 @@ superats.top
 *.superats.top
 teams-cloud.live
 *.teams-cloud.live
+tracking.taxescope.com
+*.tracking.taxescope.com
 trk.kontentcloudclub.com
 *.trk.kontentcloudclub.com
 users.atw.hu

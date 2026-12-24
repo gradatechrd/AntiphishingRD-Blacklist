@@ -98,6 +98,7 @@ societegeneral-securedaccount.fr
 software-gateway.click
 superats.top
 teams-cloud.live
+tracking.taxescope.com
 trk.kontentcloudclub.com
 users.atw.hu
 verifiedbadge-azex.vercel.app
