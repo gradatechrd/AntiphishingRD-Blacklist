@@ -647,7 +647,10 @@ async function pedirJson(url) {
   if (!r.ok) throw new Error(`http_${r.status}`);
   return r.json();
 }
+// En una plataforma la fecha es la de la plataforma, no la de quien creó el
+// subdominio: no dice nada de él.
 async function diasDeRegistro(domain) {
+  if (esHostingCompartido(domain)) return null;
   const reg = dominioRegistrable(domain);
   if (edades.has(reg)) return edades.get(reg);
   let dias = null;
