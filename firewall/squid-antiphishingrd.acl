@@ -1,4 +1,4 @@
-# ACL dstdomain para Squid. Generado por AntiPhishingRD (2026-12-23T23:54:07.189Z).
+# ACL dstdomain para Squid. Generado por AntiPhishingRD (2026-12-24T00:07:21.670Z).
 # En squid.conf: acl antiphishingrd dstdomain "/ruta/a/este/archivo"
 #                http_access deny antiphishingrd
 .02teste.cc
