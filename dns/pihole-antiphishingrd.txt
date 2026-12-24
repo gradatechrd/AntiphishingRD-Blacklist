@@ -1,4 +1,4 @@
-# Lista Pi-hole (formato hosts). Generado por AntiPhishingRD (2026-12-24T00:17:17.926Z).
+# Lista Pi-hole (formato hosts). Generado por AntiPhishingRD (2026-12-24T03:46:40.031Z).
 0.0.0.0 02teste.cc
 0.0.0.0 0rder-ver1f2345.com
 0.0.0.0 1profitdeal.com
@@ -11,6 +11,7 @@
 0.0.0.0 allegro.912376h745.forum
 0.0.0.0 allegro.kategoria-43556.cfd
 0.0.0.0 allegrolokalnie.nr-327439sm32.lol
+0.0.0.0 allegrolokalnie.pl-897080924.sbs
 0.0.0.0 allegrolokalnie.pl74646.top
 0.0.0.0 alphapicaficagency.com
 0.0.0.0 altice.cfd

@@ -22,6 +22,8 @@ allegro.kategoria-43556.cfd
 *.allegro.kategoria-43556.cfd
 allegrolokalnie.nr-327439sm32.lol
 *.allegrolokalnie.nr-327439sm32.lol
+allegrolokalnie.pl-897080924.sbs
+*.allegrolokalnie.pl-897080924.sbs
 allegrolokalnie.pl74646.top
 *.allegrolokalnie.pl74646.top
 alphapicaficagency.com
