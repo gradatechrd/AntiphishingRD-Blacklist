@@ -1,15 +1,17 @@
 {
- "pausaHasta": 1798194181862,
+ "pausaHasta": 0,
  "terminos": {
   "apaprd": "2026-12-24T09:27:24.630Z",
   "app-banreservas": "2026-12-23T03:14:48.452Z",
   "banco-bhd": "2026-12-24T02:41:01.450Z",
   "bancopopular-rd": "2026-12-23T10:27:15.332Z",
   "bancopopulardominicano": "2026-12-23T10:27:59.162Z",
+  "bancoqik": "2026-12-25T16:46:56.816Z",
   "banresevas": "2026-12-22T22:57:10.718Z",
   "mibanreservas": "2026-12-22T22:57:36.165Z",
   "popularenlinea": "2026-12-23T03:16:05.911Z",
-  "promericadominicana": "2026-12-24T21:53:48.677Z"
+  "promericadominicana": "2026-12-24T21:53:48.677Z",
+  "qikbanco": "2026-12-25T16:46:19.450Z"
  },
  "fallos": {
   "asociacionpopular": "2026-12-24T02:41:52.261Z",
@@ -22,6 +24,7 @@
   "banescord": "2026-12-24T21:54:13.969Z",
   "banreserva": "2026-12-22T22:56:25.539Z",
   "bhdleon": "2026-12-23T22:07:33.313Z",
+  "cardnetrd": "2026-12-25T16:47:22.203Z",
   "login-banreservas": "2026-12-23T03:15:13.832Z",
   "lopezdeharo": "2026-12-25T09:23:01.862Z",
   "mibhd": "2026-12-24T02:41:26.867Z",
