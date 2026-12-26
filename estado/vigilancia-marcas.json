@@ -10,7 +10,10 @@
   "bancoqik": "2026-12-25T16:46:56.816Z",
   "banresevas": "2026-12-22T22:57:10.718Z",
   "clarodominicana": "2026-12-25T21:53:13.157Z",
+  "digesett": "2026-12-26T23:05:06.427Z",
   "edenorte": "2026-12-26T02:07:59.542Z",
+  "intrant-rd": "2026-12-26T23:04:13.670Z",
+  "intrantrd": "2026-12-26T23:03:27.835Z",
   "mibanreservas": "2026-12-22T22:57:36.165Z",
   "pasorapido": "2026-12-26T19:38:04.834Z",
   "popularenlinea": "2026-12-23T03:16:05.911Z",
@@ -48,7 +51,23 @@
   "scotiabank-rd": "2026-12-24T09:28:16.648Z",
   "scotiabankrd": "2026-12-24T09:27:51.171Z"
  },
- "cola": {},
+ "cola": {
+  "digesett.fmpanel.com": {
+   "marca": "DIGESETT (multas)",
+   "termino": "digesett",
+   "desde": "2026-10-04"
+  },
+  "digesettt.cc": {
+   "marca": "DIGESETT (multas)",
+   "termino": "digesett",
+   "desde": "2026-09-29"
+  },
+  "digesetttt.cc": {
+   "marca": "DIGESETT (multas)",
+   "termino": "digesett",
+   "desde": "2026-10-06"
+  }
+ },
  "vistos": {
   "popularenlinea.ink": "2026-12-23",
   "popularenlinea.xyz": "2026-12-23",
