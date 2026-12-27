@@ -1,5 +1,5 @@
 {
- "pausaHasta": 1798342631130,
+ "pausaHasta": 0,
  "terminos": {
   "alticerd": "2026-12-26T02:06:51.718Z",
   "apaprd": "2026-12-24T09:27:24.630Z",
@@ -18,7 +18,9 @@
   "pasorapido": "2026-12-26T19:38:04.834Z",
   "popularenlinea": "2026-12-23T03:16:05.911Z",
   "promericadominicana": "2026-12-24T21:53:48.677Z",
-  "qikbanco": "2026-12-25T16:46:19.450Z"
+  "qikbanco": "2026-12-25T16:46:19.450Z",
+  "superate-": "2026-12-27T09:28:58.877Z",
+  "tarjetasuperate": "2026-12-27T09:29:24.369Z"
  },
  "fallos": {
   "alticedominicana": "2026-12-25T21:54:06.519Z",
@@ -51,7 +53,8 @@
   "promericard": "2026-12-24T16:47:09.241Z",
   "scotiabank-rd": "2026-12-24T09:28:16.648Z",
   "scotiabankrd": "2026-12-24T09:27:51.171Z",
-  "superaterd": "2026-12-27T02:37:11.130Z"
+  "superaterd": "2026-12-27T02:37:11.130Z",
+  "tarjeta-superate": "2026-12-27T09:29:49.811Z"
  },
  "cola": {},
  "vistos": {
