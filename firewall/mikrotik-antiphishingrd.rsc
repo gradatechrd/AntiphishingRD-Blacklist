@@ -1,4 +1,4 @@
-# Script RouterOS. Generado por AntiPhishingRD (2026-12-24T09:34:25.700Z).
+# Script RouterOS. Generado por AntiPhishingRD (2026-12-27T02:47:19.659Z).
 # Importar con: /import file-name=mikrotik-antiphishingrd.rsc
 /ip dns static
 remove [find comment="AntiPhishingRD"]
@@ -41,6 +41,7 @@ add name=comerzbank-secure.com type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=cu.srijanajha.com.np type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=curlservice.com type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=d.14yaa.com type=A address=0.0.0.0 comment="AntiPhishingRD"
+add name=digesettt.cc type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=dl1.claudflare-gateway.net type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=domain-botnet.servehttp.com type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=downali.game.uc.cn type=A address=0.0.0.0 comment="AntiPhishingRD"

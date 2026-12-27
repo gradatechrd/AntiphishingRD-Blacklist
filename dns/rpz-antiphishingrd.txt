@@ -1,7 +1,7 @@
 $TTL 300
-@ SOA localhost. admin.localhost. (1798104865 3600 600 86400 300)
+@ SOA localhost. admin.localhost. (1798339639 3600 600 86400 300)
   NS  localhost.
-; Zona RPZ generada automaticamente por AntiPhishingRD (2026-12-24T09:34:25.700Z). No editar a mano.
+; Zona RPZ generada automaticamente por AntiPhishingRD (2026-12-27T02:47:19.659Z). No editar a mano.
 02teste.cc CNAME .
 *.02teste.cc CNAME .
 0rder-ver1f2345.com CNAME .
@@ -80,6 +80,8 @@ curlservice.com CNAME .
 *.curlservice.com CNAME .
 d.14yaa.com CNAME .
 *.d.14yaa.com CNAME .
+digesettt.cc CNAME .
+*.digesettt.cc CNAME .
 dl1.claudflare-gateway.net CNAME .
 *.dl1.claudflare-gateway.net CNAME .
 domain-botnet.servehttp.com CNAME .

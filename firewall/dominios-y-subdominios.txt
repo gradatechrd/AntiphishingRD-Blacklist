@@ -76,6 +76,8 @@ curlservice.com
 *.curlservice.com
 d.14yaa.com
 *.d.14yaa.com
+digesettt.cc
+*.digesettt.cc
 dl1.claudflare-gateway.net
 *.dl1.claudflare-gateway.net
 domain-botnet.servehttp.com

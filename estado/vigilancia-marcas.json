@@ -1,5 +1,5 @@
 {
- "pausaHasta": 0,
+ "pausaHasta": 1798342631130,
  "terminos": {
   "alticerd": "2026-12-26T02:06:51.718Z",
   "apaprd": "2026-12-24T09:27:24.630Z",
@@ -42,6 +42,7 @@
   "lopezdeharo": "2026-12-25T09:23:01.862Z",
   "mibhd": "2026-12-24T02:41:26.867Z",
   "mipopularenlinea": "2026-12-23T17:30:37.104Z",
+  "multas-digesett": "2026-12-27T02:36:45.597Z",
   "pago-dgii": "2026-12-26T15:20:28.255Z",
   "pagosdgii": "2026-12-26T15:20:02.909Z",
   "paso-rapido": "2026-12-26T19:38:33.234Z",
@@ -49,26 +50,14 @@
   "promerica-rd": "2026-12-24T21:52:58.612Z",
   "promericard": "2026-12-24T16:47:09.241Z",
   "scotiabank-rd": "2026-12-24T09:28:16.648Z",
-  "scotiabankrd": "2026-12-24T09:27:51.171Z"
+  "scotiabankrd": "2026-12-24T09:27:51.171Z",
+  "superaterd": "2026-12-27T02:37:11.130Z"
  },
- "cola": {
-  "digesett.fmpanel.com": {
-   "marca": "DIGESETT (multas)",
-   "termino": "digesett",
-   "desde": "2026-10-04"
-  },
-  "digesettt.cc": {
-   "marca": "DIGESETT (multas)",
-   "termino": "digesett",
-   "desde": "2026-09-29"
-  },
-  "digesetttt.cc": {
-   "marca": "DIGESETT (multas)",
-   "termino": "digesett",
-   "desde": "2026-10-06"
-  }
- },
+ "cola": {},
  "vistos": {
+  "digesett.fmpanel.com": "2026-12-27",
+  "digesettt.cc": "2026-12-27",
+  "digesetttt.cc": "2026-12-27",
   "popularenlinea.ink": "2026-12-23",
   "popularenlinea.xyz": "2026-12-23",
   "popularenlineabus.com": "2026-12-23",
