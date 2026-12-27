@@ -9,6 +9,8 @@
   "bancopopulardominicano": "2026-12-23T10:27:59.162Z",
   "bancoqik": "2026-12-25T16:46:56.816Z",
   "banresevas": "2026-12-22T22:57:10.718Z",
+  "bono-superate": "2026-12-27T16:33:16.107Z",
+  "bononavi": "2026-12-27T16:33:52.947Z",
   "clarodominicana": "2026-12-25T21:53:13.157Z",
   "digesett": "2026-12-26T23:05:06.427Z",
   "edenorte": "2026-12-26T02:07:59.542Z",
@@ -34,6 +36,7 @@
   "banescord": "2026-12-24T21:54:13.969Z",
   "banreserva": "2026-12-22T22:56:25.539Z",
   "bhdleon": "2026-12-23T22:07:33.313Z",
+  "bonosuperate": "2026-12-27T16:32:42.823Z",
   "cardnetrd": "2026-12-25T16:47:22.203Z",
   "claro-rd": "2026-12-25T21:53:41.088Z",
   "dgii": "2026-12-26T08:42:48.731Z",
@@ -56,7 +59,18 @@
   "superaterd": "2026-12-27T02:37:11.130Z",
   "tarjeta-superate": "2026-12-27T09:29:49.811Z"
  },
- "cola": {},
+ "cola": {
+  "bononavideno-gob-pa.org": {
+   "marca": "Bono Navideño",
+   "termino": "bononavi",
+   "desde": "2026-10-04"
+  },
+  "xn--bononavideo-beb.fondesevicol.com": {
+   "marca": "Bono Navideño",
+   "termino": "bononavi",
+   "desde": "2026-10-04"
+  }
+ },
  "vistos": {
   "digesett.fmpanel.com": "2026-12-27",
   "digesettt.cc": "2026-12-27",
