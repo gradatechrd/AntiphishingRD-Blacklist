@@ -11,6 +11,8 @@
   "banresevas": "2026-12-22T22:57:10.718Z",
   "bono-superate": "2026-12-27T16:33:16.107Z",
   "bononavi": "2026-12-27T16:33:52.947Z",
+  "brisita-navi": "2026-12-27T21:05:30.594Z",
+  "brisitanavi": "2026-12-27T21:05:03.952Z",
   "clarodominicana": "2026-12-25T21:53:13.157Z",
   "digesett": "2026-12-26T23:05:06.427Z",
   "edenorte": "2026-12-26T02:07:59.542Z",
@@ -36,6 +38,7 @@
   "banescord": "2026-12-24T21:54:13.969Z",
   "banreserva": "2026-12-22T22:56:25.539Z",
   "bhdleon": "2026-12-23T22:07:33.313Z",
+  "bono-navi": "2026-12-27T21:03:58.503Z",
   "bonosuperate": "2026-12-27T16:32:42.823Z",
   "cardnetrd": "2026-12-25T16:47:22.203Z",
   "claro-rd": "2026-12-25T21:53:41.088Z",
@@ -60,24 +63,21 @@
   "tarjeta-superate": "2026-12-27T09:29:49.811Z"
  },
  "cola": {
-  "bononavideno-gob-pa.org": {
+  "brisitanavidena2025.info": {
    "marca": "Bono Navideño",
-   "termino": "bononavi",
-   "desde": "2026-10-04"
-  },
-  "xn--bononavideo-beb.fondesevicol.com": {
-   "marca": "Bono Navideño",
-   "termino": "bononavi",
-   "desde": "2026-10-04"
+   "termino": "brisitanavi",
+   "desde": "2026-10-10"
   }
  },
  "vistos": {
+  "bononavideno-gob-pa.org": "2026-12-27",
   "digesett.fmpanel.com": "2026-12-27",
   "digesettt.cc": "2026-12-27",
   "digesetttt.cc": "2026-12-27",
   "popularenlinea.ink": "2026-12-23",
   "popularenlinea.xyz": "2026-12-23",
   "popularenlineabus.com": "2026-12-23",
-  "popularenlineasgbus.com": "2026-12-23"
+  "popularenlineasgbus.com": "2026-12-23",
+  "xn--bononavideo-beb.fondesevicol.com": "2026-12-27"
  }
 }
