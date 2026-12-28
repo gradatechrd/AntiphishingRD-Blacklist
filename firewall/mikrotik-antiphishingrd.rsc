@@ -1,4 +1,4 @@
-# Script RouterOS. Generado por AntiPhishingRD (2026-12-28T00:38:58.193Z).
+# Script RouterOS. Generado por AntiPhishingRD (2026-12-28T00:40:01.970Z).
 # Importar con: /import file-name=mikrotik-antiphishingrd.rsc
 /ip dns static
 remove [find comment="AntiPhishingRD"]

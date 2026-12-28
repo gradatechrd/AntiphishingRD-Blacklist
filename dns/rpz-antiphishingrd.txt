@@ -1,7 +1,7 @@
 $TTL 300
-@ SOA localhost. admin.localhost. (1798418338 3600 600 86400 300)
+@ SOA localhost. admin.localhost. (1798418401 3600 600 86400 300)
   NS  localhost.
-; Zona RPZ generada automaticamente por AntiPhishingRD (2026-12-28T00:38:58.193Z). No editar a mano.
+; Zona RPZ generada automaticamente por AntiPhishingRD (2026-12-28T00:40:01.970Z). No editar a mano.
 02teste.cc CNAME .
 *.02teste.cc CNAME .
 0rder-ver1f2345.com CNAME .

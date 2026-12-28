@@ -1,5 +1,5 @@
 # Feed de dominios bloqueados para pfSense (pfBlockerNG DNSBL) y OPNsense
-# (bloqueador de dominios de Unbound). Generado por AntiPhishingRD (2026-12-28T00:38:58.193Z).
+# (bloqueador de dominios de Unbound). Generado por AntiPhishingRD (2026-12-28T00:40:01.970Z).
 02teste.cc
 0rder-ver1f2345.com
 1profitdeal.com
