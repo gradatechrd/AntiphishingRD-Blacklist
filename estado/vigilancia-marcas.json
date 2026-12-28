@@ -20,6 +20,7 @@
   "intrantrd": "2026-12-26T23:03:27.835Z",
   "mibanreservas": "2026-12-22T22:57:36.165Z",
   "pasorapido": "2026-12-26T19:38:04.834Z",
+  "plan-social": "2026-12-28T01:11:40.365Z",
   "popularenlinea": "2026-12-23T03:16:05.911Z",
   "promericadominicana": "2026-12-24T21:53:48.677Z",
   "qikbanco": "2026-12-25T16:46:19.450Z",
@@ -39,6 +40,7 @@
   "banreserva": "2026-12-22T22:56:25.539Z",
   "bhdleon": "2026-12-23T22:07:33.313Z",
   "bono-navi": "2026-12-27T21:03:58.503Z",
+  "bonogob": "2026-12-28T01:12:05.844Z",
   "bonosuperate": "2026-12-27T16:32:42.823Z",
   "cardnetrd": "2026-12-25T16:47:22.203Z",
   "claro-rd": "2026-12-25T21:53:41.088Z",
@@ -54,6 +56,7 @@
   "pago-dgii": "2026-12-26T15:20:28.255Z",
   "pagosdgii": "2026-12-26T15:20:02.909Z",
   "paso-rapido": "2026-12-26T19:38:33.234Z",
+  "plansocial": "2026-12-28T01:10:28.247Z",
   "popular-enlinea": "2026-12-23T17:30:11.714Z",
   "promerica-rd": "2026-12-24T21:52:58.612Z",
   "promericard": "2026-12-24T16:47:09.241Z",
@@ -62,15 +65,10 @@
   "superaterd": "2026-12-27T02:37:11.130Z",
   "tarjeta-superate": "2026-12-27T09:29:49.811Z"
  },
- "cola": {
-  "brisitanavidena2025.info": {
-   "marca": "Bono Navideño",
-   "termino": "brisitanavi",
-   "desde": "2026-10-10"
-  }
- },
+ "cola": {},
  "vistos": {
   "bononavideno-gob-pa.org": "2026-12-27",
+  "brisitanavidena2025.info": "2026-12-28",
   "digesett.fmpanel.com": "2026-12-27",
   "digesettt.cc": "2026-12-27",
   "digesetttt.cc": "2026-12-27",
