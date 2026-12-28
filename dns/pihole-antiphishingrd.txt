@@ -1,4 +1,4 @@
-# Lista Pi-hole (formato hosts). Generado por AntiPhishingRD (2026-12-27T02:47:19.659Z).
+# Lista Pi-hole (formato hosts). Generado por AntiPhishingRD (2026-12-28T00:38:58.193Z).
 0.0.0.0 02teste.cc
 0.0.0.0 0rder-ver1f2345.com
 0.0.0.0 1profitdeal.com
@@ -63,6 +63,7 @@
 0.0.0.0 iloveboats.st
 0.0.0.0 instasocial.co
 0.0.0.0 killurself1337-cdn.doxbin.mom
+0.0.0.0 kkh.990012.icu
 0.0.0.0 lahlou.docu462589.pro
 0.0.0.0 lokalna-oferrta19121.sbs
 0.0.0.0 loop-lumen.com

@@ -126,6 +126,8 @@ instasocial.co
 *.instasocial.co
 killurself1337-cdn.doxbin.mom
 *.killurself1337-cdn.doxbin.mom
+kkh.990012.icu
+*.kkh.990012.icu
 lahlou.docu462589.pro
 *.lahlou.docu462589.pro
 lokalna-oferrta19121.sbs
