@@ -168,6 +168,8 @@ plkupteraz643287467123.forum
 *.plkupteraz643287467123.forum
 popularenlineabus.com
 *.popularenlineabus.com
+portal-bhd.lovable.app
+*.portal-bhd.lovable.app
 post-info-swiss.com
 *.post-info-swiss.com
 prepstarcenter.com
