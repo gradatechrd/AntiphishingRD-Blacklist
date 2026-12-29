@@ -1,5 +1,5 @@
 {
- "pausaHasta": 1798570325679,
+ "pausaHasta": 0,
  "terminos": {
   "alticerd": "2026-12-26T02:06:51.718Z",
   "apaprd": "2026-12-24T09:27:24.630Z",
@@ -18,6 +18,7 @@
   "clarodominicana": "2026-12-25T21:53:13.157Z",
   "digesett": "2026-12-26T23:05:06.427Z",
   "edenorte": "2026-12-26T02:07:59.542Z",
+  "gobiernodominicano": "2026-12-29T23:17:56.049Z",
   "intrant-rd": "2026-12-26T23:04:13.670Z",
   "intrantrd": "2026-12-26T23:03:27.835Z",
   "mibanreservas": "2026-12-22T22:57:36.165Z",
@@ -30,7 +31,8 @@
   "qikbanco": "2026-12-25T16:46:19.450Z",
   "senasard": "2026-12-29T02:28:24.554Z",
   "superate-": "2026-12-27T09:28:58.877Z",
-  "tarjetasuperate": "2026-12-27T09:29:24.369Z"
+  "tarjetasuperate": "2026-12-27T09:29:24.369Z",
+  "vimenca": "2026-12-29T23:19:24.045Z"
  },
  "fallos": {
   "aduanas-rd": "2026-12-29T09:57:58.511Z",
@@ -57,6 +59,7 @@
   "edeeste": "2026-12-26T08:42:23.231Z",
   "edesur": "2026-12-26T02:07:17.007Z",
   "gob-do": "2026-12-29T17:52:05.679Z",
+  "gobiernord": "2026-12-29T23:17:01.364Z",
   "inposdom": "2026-12-26T19:37:13.481Z",
   "login-banreservas": "2026-12-23T03:15:13.832Z",
   "lopezdeharo": "2026-12-25T09:23:01.862Z",
@@ -80,7 +83,13 @@
   "superaterd": "2026-12-27T02:37:11.130Z",
   "tarjeta-superate": "2026-12-27T09:29:49.811Z"
  },
- "cola": {},
+ "cola": {
+  "vimenca.net": {
+   "marca": "Vimenca",
+   "termino": "vimenca",
+   "desde": "2026-10-09"
+  }
+ },
  "vistos": {
   "bononavideno-gob-pa.org": "2026-12-27",
   "brisitanavidena2025.info": "2026-12-28",
