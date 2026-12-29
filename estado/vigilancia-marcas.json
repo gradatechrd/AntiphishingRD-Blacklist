@@ -1,5 +1,5 @@
 {
- "pausaHasta": 1798515075464,
+ "pausaHasta": 1798541878511,
  "terminos": {
   "alticerd": "2026-12-26T02:06:51.718Z",
   "apaprd": "2026-12-24T09:27:24.630Z",
@@ -21,6 +21,7 @@
   "intrant-rd": "2026-12-26T23:04:13.670Z",
   "intrantrd": "2026-12-26T23:03:27.835Z",
   "mibanreservas": "2026-12-22T22:57:36.165Z",
+  "pasaportes-rd": "2026-12-29T09:57:07.934Z",
   "pasorapido": "2026-12-26T19:38:04.834Z",
   "plan-social": "2026-12-28T01:11:40.365Z",
   "popularenlinea": "2026-12-23T03:16:05.911Z",
@@ -31,6 +32,8 @@
   "tarjetasuperate": "2026-12-27T09:29:24.369Z"
  },
  "fallos": {
+  "aduanas-rd": "2026-12-29T09:57:58.511Z",
+  "aduanasrd": "2026-12-29T09:57:33.233Z",
   "alticedominicana": "2026-12-25T21:54:06.519Z",
   "asociacionpopular": "2026-12-24T02:41:52.261Z",
   "bancoademi": "2026-12-25T09:22:36.560Z",
