@@ -1,5 +1,5 @@
 {
- "pausaHasta": 0,
+ "pausaHasta": 1798605686507,
  "terminos": {
   "alticerd": "2026-12-26T02:06:51.718Z",
   "apaprd": "2026-12-24T09:27:24.630Z",
@@ -46,7 +46,8 @@
   "bancosantacruz": "2026-12-24T16:46:43.825Z",
   "banesco-rd": "2026-12-25T02:16:53.758Z",
   "banescord": "2026-12-24T21:54:13.969Z",
-  "banreserva": "2026-12-22T22:56:25.539Z",
+  "banreserva": "2026-12-30T03:40:01.111Z",
+  "banresevas": "2026-12-30T03:41:26.507Z",
   "bhdleon": "2026-12-23T22:07:33.313Z",
   "bono-navi": "2026-12-27T21:03:58.503Z",
   "bonogob": "2026-12-28T01:12:05.844Z",
@@ -83,13 +84,7 @@
   "superaterd": "2026-12-27T02:37:11.130Z",
   "tarjeta-superate": "2026-12-27T09:29:49.811Z"
  },
- "cola": {
-  "vimenca.net": {
-   "marca": "Vimenca",
-   "termino": "vimenca",
-   "desde": "2026-10-09"
-  }
- },
+ "cola": {},
  "vistos": {
   "bononavideno-gob-pa.org": "2026-12-27",
   "brisitanavidena2025.info": "2026-12-28",
@@ -100,6 +95,7 @@
   "popularenlinea.xyz": "2026-12-23",
   "popularenlineabus.com": "2026-12-23",
   "popularenlineasgbus.com": "2026-12-23",
+  "vimenca.net": "2026-12-30",
   "xn--bononavideo-beb.fondesevicol.com": "2026-12-27"
  }
 }
