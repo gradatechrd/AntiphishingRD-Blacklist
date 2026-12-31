@@ -1,9 +1,10 @@
 {
- "pausaHasta": 1798732415977,
+ "pausaHasta": 0,
  "terminos": {
   "alticerd": "2026-12-26T02:06:51.718Z",
   "apaprd": "2026-12-24T09:27:24.630Z",
   "app-banreservas": "2026-12-23T03:14:48.452Z",
+  "asociacionpopular": "2026-12-31T21:15:56.307Z",
   "banco-bhd": "2026-12-24T02:41:01.450Z",
   "bancobhd": "2026-12-31T14:51:32.648Z",
   "bancopopular-rd": "2026-12-23T10:27:15.332Z",
@@ -31,6 +32,7 @@
   "popularenlinea": "2026-12-30T18:40:24.646Z",
   "promericadominicana": "2026-12-24T21:53:48.677Z",
   "qikbanco": "2026-12-25T16:46:19.450Z",
+  "scotiabankrd": "2026-12-31T21:18:05.047Z",
   "senasard": "2026-12-29T02:28:24.554Z",
   "superate-": "2026-12-27T09:28:58.877Z",
   "tarjetasuperate": "2026-12-27T09:29:24.369Z",
@@ -40,8 +42,8 @@
   "aduanas-rd": "2026-12-29T09:57:58.511Z",
   "aduanasrd": "2026-12-29T09:57:33.233Z",
   "alticedominicana": "2026-12-25T21:54:06.519Z",
+  "apaprd": "2026-12-31T21:17:21.789Z",
   "app-banreservas": "2026-12-30T11:18:42.507Z",
-  "asociacionpopular": "2026-12-24T02:41:52.261Z",
   "banco-bhd": "2026-12-31T14:52:10.530Z",
   "bancoademi": "2026-12-25T09:22:36.560Z",
   "bancocaribe": "2026-12-25T02:17:19.155Z",
@@ -81,14 +83,19 @@
   "promerica-rd": "2026-12-24T21:52:58.612Z",
   "promericard": "2026-12-24T16:47:09.241Z",
   "scotiabank-rd": "2026-12-24T09:28:16.648Z",
-  "scotiabankrd": "2026-12-24T09:27:51.171Z",
   "senasa-rd": "2026-12-29T02:29:50.022Z",
   "siuben": "2026-12-28T19:14:18.698Z",
   "subsidiosrd": "2026-12-28T19:12:38.688Z",
   "superaterd": "2026-12-27T02:37:11.130Z",
   "tarjeta-superate": "2026-12-27T09:29:49.811Z"
  },
- "cola": {},
+ "cola": {
+  "asociacionpopular.click": {
+   "marca": "Asociación Popular (APAP)",
+   "termino": "asociacionpopular",
+   "desde": "2026-10-06"
+  }
+ },
  "vistos": {
   "bononavideno-gob-pa.org": "2026-12-27",
   "brisitanavidena2025.info": "2026-12-28",
