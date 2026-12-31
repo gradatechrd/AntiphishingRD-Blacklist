@@ -5,8 +5,8 @@
   else raiz.APR_HEURISTICA = api;
 })(typeof self !== 'undefined' ? self : this, function(){
   'use strict';
-  const TLD_ALTO = ['tk','ml','ga','cf','gq','zip','mov','top','xyz','icu','cyou','sbs','cfd','rest','buzz','monster','quest','gdn','loan','click','bid','men','win','party','science','accountant','download','review','wang','surf','mom','lol'];
-  const TLD_MEDIO = ['work','link','cam','fit','support','fun','live','stream','cc','rocks','online','site','store','shop','vip','info'];
+  const TLD_ALTO = ['tk','ml','ga','cf','gq','zip','mov','top','xyz','icu','cyou','sbs','cfd','rest','buzz','monster','quest','gdn','loan','click','bid','men','win','party','science','accountant','download','review','wang','surf','mom','lol','xin','bond','qpon','lat','hair','homes'];
+  const TLD_MEDIO = ['work','link','cam','fit','support','fun','live','stream','cc','rocks','online','site','store','shop','vip','info','one','help','today','world','ink','forum'];
   const SHORTENERS = ['c.gle','goo.su','3.ly','bli.nk','bl.ink','cutit.org','fox.ly','gg.gg','git.io','han.gl','hoy.kr','kurzelinks.de','kutt.it','lstu.fr','oe.cd','rip.to','s2r.co','san.aq','soo.gd','spoo.me','t2mio.com','tinu.be','urlr.me','vo.la','bitly.kr','linksplit.io',
     'bit.ly','tinyurl.com','t.co','goo.gl','ow.ly','is.gd','v.gd','buff.ly','cutt.ly','rebrand.ly','shorte.st','tiny.cc',
     'n9.cl','acortar.link','t.ly','rb.gy','shorturl.at','s.id','lnkd.in','da.gd','qrco.de','bit.do','cut.do','me2.do','vgd.vg','tr.ee','urlz.fr','qr.link','qr.codes','qr.fm','me-qr.com','ead.me','bitly.cx','linkify.ru','urlto.me'];
@@ -49,7 +49,18 @@
     {nombre:'Steam', claves:['steampowered','steamcommunity'], oficiales:['steampowered.com','steamcommunity.com']},
     {nombre:'Temu', claves:['temu'], comun:['temu'], oficiales:['temu.com']},
     {nombre:'Shein', claves:['shein'], comun:['shein'], oficiales:['shein.com'], confianza:/(^|\.)shein\.(co\.uk|com\.(mx|br|co))$/},
-    {nombre:'AliExpress', claves:['aliexpress'], oficiales:['aliexpress.com','aliexpress.ru','aliexpress.us']}
+    {nombre:'AliExpress', claves:['aliexpress'], oficiales:['aliexpress.com','aliexpress.ru','aliexpress.us']},
+    {nombre:'Roblox', claves:['roblox'], oficiales:['roblox.com','rbxcdn.com','robloxlabs.com']},
+    {nombre:'Booking.com', claves:['bookingcom'], oficiales:['booking.com','bstatic.com','booking.cn']},
+    {nombre:'MetaMask', claves:['metamask'], oficiales:['metamask.io']},
+    {nombre:'Trezor', claves:['trezor'], oficiales:['trezor.io']},
+    {nombre:'Ledger', claves:['ledger'], comun:['ledger'], oficiales:['ledger.com']},
+    {nombre:'Trust Wallet', claves:['trustwallet'], oficiales:['trustwallet.com']},
+    {nombre:'KuCoin', claves:['kucoin'], comun:['kucoin'], oficiales:['kucoin.com']},
+    {nombre:'Telegram', claves:['telegram'], comun:['telegram'], oficiales:['telegram.org','telegram.com','telegram.me','telegram.dog']},
+    {nombre:'DocuSign', claves:['docusign'], oficiales:['docusign.com','docusign.net']},
+    {nombre:'ChatGPT', tema:true, claves:['chatgpt','openai'], oficiales:['chatgpt.com','openai.com','chatgpt.site']},
+    {nombre:'Claude', tema:true, claves:['anthropic','claude'], comun:['claude'], oficiales:['claude.ai','anthropic.com','claude.com']}
   ];
   const TLD_DE_MARCA = {google:'Google', youtube:'Google', gmail:'Google', chrome:'Google', android:'Google', microsoft:'Microsoft', azure:'Microsoft', office:'Microsoft',
     windows:'Microsoft', bing:'Microsoft', xbox:'Microsoft', amazon:'Amazon', aws:'Amazon', prime:'Amazon', apple:'Apple', netflix:'Netflix', dhl:'DHL', fedex:'FedEx', bbva:'BBVA',
@@ -140,7 +151,6 @@
     vizvaz.com vpndns.net webhop.biz webhop.info webhop.me webhop.net webhop.org webok.net wifizone.org wikaba.com work.gd workisboring.com worse-than.tv
     writesthisblog.com www1.biz wwwhost.biz wwwhost.us x24hr.com x3322.net x443.pw xubi.org xxuz.com xxxy.biz xxxy.info ydns.eu ygto.com youdontcare.com yourtrap.com
     yyuyy.com zyns.com zzux.com`.trim().split(/\s+/);
-
   const ESPACIOS_DE_EMPRESA = ['sharepoint.com',
     'qualtrics.com','arcgis.com','autodesk360.com','zendesk.com','freshdesk.com','service-now.com','myworkdayjobs.com','okta.com','atlassian.net','csod.com',
     'successfactors.com','dynamics.com','blackboard.com'];
@@ -170,17 +180,18 @@
   ,
     'duckdns.org','ddns.net','hopto.org','zapto.org','sytes.net','servehttp.com','dynv6.net','trycloudflare.com','strikingly.com','webnode.page','jimdosite.com','hostingersite.com','wixstudio.com',
     'anondns.net','cloudns.cl','ddnsking.com','gleeze.com','gotdns.ch','kozow.com','linkpc.net','myftp.biz','mywire.org','publicvm.com','webredirect.org','myq-see.com','accesscam.org','16mb.com','1apps.com','atwebpages.com','c1.biz','esy.es','hol.es','ueuo.com','sportsontheweb.net','medianewsonline.com','doodlekit.com','kiwibox.com','hostingerapp.com','bubbleapps.io','csb.app','pantheonsite.io','pythonanywhere.com','frge.io','appdomain.cloud','mykajabi.com','myportfolio.com','mystrikingly.com','weeblysite.com','getresponsepages.com','constantcontactpages.com','clickfunnels.com','tumblr.com','website.yandexcloud.net',
-    'azureedge.net','azurestaticapps.net','firebaseio.com','dropboxapi.com','cdn.shopify.com','airtable.com','tally.so','doc.clickup.com','docs.zoho.com','larksuite.com','create.piktochart.com','hipdf.com','imgbb.com','paste.ee','hastebin.com','anonfiles.com','dropmefiles.com','filetransfer.io','tmpfiles.org','ufile.io','sendspace.com','mydrive.ch','usrfiles.com','spideroak.com','ws.onehub.com','share.sender.net','public.3.basecamp.com','webhook.site'];
+    'azureedge.net','azurestaticapps.net','firebaseio.com','dropboxapi.com','cdn.shopify.com','airtable.com','tally.so','doc.clickup.com','docs.zoho.com','larksuite.com','create.piktochart.com','hipdf.com','imgbb.com','paste.ee','hastebin.com','anonfiles.com','dropmefiles.com','filetransfer.io','tmpfiles.org','ufile.io','sendspace.com','mydrive.ch','usrfiles.com','spideroak.com','ws.onehub.com','share.sender.net','public.3.basecamp.com','webhook.site',
+    'created.app','v0.app','manus.space','emergent.host','apper.so','10web.site','craftum.io','framer.wiki','edgeone.dev','edgeone.app','daftpage.com','zapier.app','ghost.io','readme.io','arweave.net',
+    'systeme.io','tem3.io','iceiy.com','webcindario.com','mybluehost.me','temporary.site','mooo.com'];
   const SUFIJOS_DOBLES = ['com.do','gob.do','gov.do','org.do','net.do','edu.do','sld.do','web.do','art.do','mil.do',
     'co.uk','org.uk','com.br','com.mx','com.co','com.ar','com.pe','com.ve','com.ec','com.pa','co.cr','com.gt','com.sv','com.hn','com.ni','com.pr','com.es','com.au','co.jp'];
   const SUFIJOS_DE_REGISTRO = [
     'it.com','co.com','us.com','eu.com','uk.com','us.cc','sa.com','in.net','com.de','eu.org','co.ua','com.ru','gr.com','de.com','jp.net','eu.cc','za.com','pp.ua','biz.ua',
     'com.se','ru.com','cn.com','net.ru','org.ru','br.com','gb.net','us.org','cc.cd','uk.net','ec.cc','de5.net','dpdns.org','qzz.io','africa.com','jpn.com','co.nl','co.no',
-    'co.cz','hu.net','se.net','mex.com'];
+    'co.cz','hu.net','se.net','mex.com','my.id','biz.id','web.id'];
   const SUFIJO_GENERICO = /^(com|net|org|gob|gov|edu|mil|web|art|sld|co|ac|or|ne|go|nom|info)\.[a-z]{2}$/;
   const REGION_DE_NUBE = /^([a-z0-9-]+\.)?cloudapp\.azure\.com$|^(([a-z0-9-]+\.)?[a-z]{2}(-[a-z]+)+-\d\.)?on\.aws$/;
   function esSufijoPublico(host){ return SUFIJO_GENERICO.test(host) || REGION_DE_NUBE.test(host) || SUFIJOS_DOBLES.includes(host) || SUFIJOS_DE_REGISTRO.includes(host); }
-
   function matchSufijo(host, lista){ return lista.find(d => host === d || host.endsWith('.' + d)) || null; }
   function trustedDomainMatch(host){
     if(matchSufijo(host, SHARED_HOSTING_DOMAINS)) return null;
@@ -300,7 +311,7 @@
     if(e.size === 1 && (e.has('cirilico') || e.has('griego'))) return [...l].every(c => /[0-9-]/.test(c) || CONFUSABLES[c]);
     return false;
   }
-  const NO_IMITAN = new Set(['mail','email','clavo','clara','claros','claron','alice','alicia','justice','apply','ample','apples','maple','amazonas','amazona','promedica','goggle','lexpress','express','popul','edesa','outlooks','netflux','fedora','facebooks']);
+  const NO_IMITAN = new Set(['mail','email','clavo','clara','claros','claron','alice','alicia','justice','apply','ample','apples','maple','amazonas','amazona','promedica','goggle','lexpress','express','popul','edesa','outlooks','netflux','fedora','facebooks','telegraf','telegraaf','telegrama','cooking','looking','hooking','ledge','edger','hedger','lodger','claud','clause','docsign','doc2sign','openani']);
   const visual = s => s.replace(/[il1]/g, 'l').replace(/0/g, 'o').replace(/rn/g, 'm').replace(/vv/g, 'w').replace(/(.)\1{2,}/g, '$1');
   function distancia(a, b){
     const d = Array.from({length: a.length + 1}, (_, i) => [i]);
@@ -447,7 +458,8 @@
   }
   const PEGADAS = SUSPICIOUS_WORDS.concat(['online','enlinea','linea','premios','promo','promocion','oferta','ofertas','regalo','bono','sorteo','ganador',
     'app','web','movil','rd','pagos','pay','cliente','clientes','seguro','segura','acceso','ingreso','ingresar','entrar','portal','banca','personal','empresas',
-    'servicio','servicios','ayuda','aviso','alerta','factura','recarga','prestamo','prestamos','paquete','envio','envios','tracking','entrega','aduana','id','support','help','signin']);
+    'servicio','servicios','ayuda','aviso','alerta','factura','recarga','prestamo','prestamos','paquete','envio','envios','tracking','entrega','aduana','id','support','help','signin','rewards','wallet','home','official','center']);
+  const HABLAN_DE_MARCAS = ['fandom.com','softonic.com','uptodown.com','aptoide.com','malavida.com','skilljar.com'];
   function apareceMarca(texto, clave, comun){
     if(!comun) return texto.includes(clave) ? 'exacta' : null;
     for(const tok of texto.split(/[^a-z0-9]+/)){
@@ -550,6 +562,34 @@
   const GOBIERNO_EXTRANJERO = /\.(gov|mil|edu)$|\.(gob|gov|gouv|edu|ac|go|mil)\.[a-z]{2}$/;
   const RE_EJECUTABLE = /\.(exe|scr|msi|apk|apks|xapk|sh|elf|mips|mipsel|mpsl|arm[4-7]?|m68k|ppc|sh4|spc|ps1|vbs|hta|jar|bat|cmd|lnk|iso|img|dmg|pkg)$/i;
   const esIpPrivada = h => /^(10|127|0)\.|^192\.168\.|^169\.254\.|^172\.(1[6-9]|2\d|3[01])\.|^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(h);
+  const FALSA_TERMINACION = /^(com|org|gov|gob)-[a-z0-9-]+$/;
+  const GANCHOS = ['multa','multas','infraccion','infracciones','peaje','paquete','envio','entrega','aduana','aduanas','factura','reclamar','bono','bonos','regalo','navidad','billetera',
+    'signin','logon','verif','wallet','airdrop','claim','reward','rewards','toll','tolls','delivery','tracking','appeal','invoice','billing','refund','unlock','recovery','captcha'];
+  const HERRAMIENTAS_IA = ['claude','chatgpt','openai','anthropic','deepseek','gemini','copilot','perplexity','codex','ollama','openclaw','midjourney'];
+  const INSTALAR = ['setup','install','installer','instalar','download','descargar','descarga','desktop','code','cli','beta','invite','invites','invitation','invitations','ads','premium','gratis','login','update'];
+  const COMPROBAR = ['verif','verify','verification','verificacion','check','human','humano','robot','cloudflare','google','security','secure','service','browser'];
+  const palabrasDe = t => t.split(/[^a-z0-9]+/).map(p => p.replace(/\d+$/, '')).filter(Boolean);
+  function tecnicasRecientes(c, add){
+    const {host, propio, registrable, plataforma, imita, wordHost, tldRiesgo, ruta, rutaReal} = c;
+    const etiqueta = registrable.split('.')[0];
+    const palabras = palabrasDe(propio);
+    const base = plataforma ? '' : propio.slice(0, -registrable.length - 1);
+    if(/\.arpa$/.test(host)) add(65, 'Usa la zona técnica .arpa, reservada para el funcionamiento de internet. Ninguna página legítima vive ahí.', 'Estructura anómala');
+    const falsaDo = !plataforma && /(^|\.)(com|gob|gov|org|net|edu)\.do-[a-z0-9-]+\.[a-z.]+$/.test(host);
+    if(!plataforma && (falsaDo || (FALSA_TERMINACION.test(etiqueta) && base && base !== 'www'))){
+      const visible = falsaDo ? host.slice(0, host.indexOf('.do-') + 3) : `${base}.${etiqueta.split('-')[0]}`;
+      add(tldRiesgo || falsaDo ? 45 : 25, `Está escrito para que leas “${visible}”, pero lo que sigue al guion es parte del nombre: el dominio real es ${registrable}.`, 'Typosquatting de marca');
+    }
+    else if(!plataforma && tldRiesgo && (FALSA_TERMINACION.test(etiqueta) || /^(gov|gob)[a-z]{0,5}-|-(gov|gob)[a-z]{0,5}$/.test(etiqueta))) add(25, 'Imita la terminación de un sitio del gobierno o de una empresa dentro del nombre.', 'Typosquatting de marca');
+    const gancho = !wordHost && (palabras.find(p => GANCHOS.includes(p)) || (/^multas?[a-z]{0,4}$/.test(etiqueta) ? 'multa' : null));
+    if(gancho && (tldRiesgo || plataforma)) add(tldRiesgo < 2 ? 10 : /^(multa|infracci|peaje)/.test(gancho) ? 25 : 14, `El nombre usa la palabra “${gancho}”, un gancho habitual en mensajes falsos de multas, paquetes, premios y cuentas.`, 'Palabra de urgencia');
+    if(palabras.some(p => /^(re)?captcha$/.test(p)) && palabras.some(p => COMPROBAR.includes(p))) add(35, 'El nombre simula una comprobación de “no soy un robot”. Si la página te pide copiar o pegar un comando, ciérrala: instala un programa malicioso.', 'Palabra de urgencia');
+    const ia = HERRAMIENTAS_IA.find(h => palabras.some(p => p === h || (p.startsWith(h) && INSTALAR.includes(p.slice(h.length)))));
+    if(ia && !plataforma && palabras.some(p => INSTALAR.includes(p) || (p.startsWith(ia) && INSTALAR.includes(p.slice(ia.length))))) add(imita ? 12 : 28, `Ofrece “${ia}” desde un dominio que no es el de su creador. Así se reparten instaladores falsos de herramientas de IA.`, 'Typosquatting de marca');
+    if(plataforma === 'workers.dev' && /(^|\.)([a-z0-9-]+-s-account|[0-9a-f]{20,32})\.workers\.dev$/.test(host) && propio.includes('.')) add(50, 'La dirección tiene la forma que usan las páginas que roban cuentas de Microsoft 365 con un código de verificación.', 'Hosting instantáneo sospechoso');
+    if(plataforma && /submit-appeal|appeal-form|\/help\/contact\/(\d{6,}|(\[|%5b)oculto)/.test(ruta)) add(50, `Imita el formulario de apelación de Facebook o Instagram desde ${plataforma}. Meta solo atiende apelaciones en sus propios sitios.`, 'Hosting instantáneo sospechoso');
+    if(!plataforma && rutaReal.split('/').some(p => /^[A-Za-z0-9]{1,20}[~!@$][A-Za-z0-9]{1,20}!?$|^[A-Za-z0-9]{8,24}!$/.test(p) && /[a-z]/.test(p) && /[A-Z]/.test(p) && /\d/.test(p))) add(20, 'La ruta tiene la forma que generan los paquetes de phishing que roban la sesión aunque uses verificación en dos pasos.', 'Patrón generado automáticamente');
+  }
   function puntosPorAntiguedad(dias){ return dias <= 7 ? 30 : dias <= 30 ? 20 : dias <= 90 ? 8 : 0; }
   function runHeuristics(parsed){
     const host = parsed.host;
@@ -590,8 +630,8 @@
     else if(tldRiesgo === 1) add(8, `Termina en .${tld}, una extensión con abuso frecuente.`, 'TLD sospechoso');
     const wordHost = conocido ? null : SUSPICIOUS_WORDS.find(w => propio.includes(w));
     const palabraClave = !!wordHost || /-/.test(propio) || tldRiesgo > 0;
-    let marcaHit = null;
-    if(!conocido && !esIp && propio && !GOBIERNO_EXTRANJERO.test(host)){
+    let marcaHit = null, imitaA = null;
+    if(!conocido && !esIp && propio && !GOBIERNO_EXTRANJERO.test(host) && !matchSufijo(host, HABLAN_DE_MARCAS)){
       const propioUni = hostAUnicode(propio);
       const esq = esqueleto(propioUni);
       const esqSust = sinSustituciones(esq);
@@ -604,7 +644,7 @@
           const comun = (b.comun || []).includes(k);
           const directa = apareceMarca(esq, k, comun);
           if(directa){
-            const fuerte = !comun || directa === 'pegada' || palabraClave || !!plataforma;
+            const fuerte = b.tema ? !!wordHost || palabrasDe(propio).some(p => INSTALAR.includes(p)) : !comun || directa === 'pegada' || palabraClave || !!plataforma;
             marcaHit = {b, clave: k, tipo: fuerte ? 'mencion' : 'generica'}; break buscar;
           }
           if(k.length >= 5 && esqSust !== esq && apareceMarca(esqSust, k, comun)){ marcaHit = {b, clave: k, tipo: 'typo'}; break buscar; }
@@ -648,10 +688,11 @@
         else if(tipo === 'parecida') add(8, `Se escribe casi igual que “${clave}”. Si esperabas a ${b.nombre}, su sitio oficial es ${oficial}.`, 'Typosquatting de marca');
         else add(8, `Contiene la palabra “${clave}”, que coincide con ${b.nombre}. Su sitio oficial es ${oficial}.`, 'Typosquatting de marca');
       }
-      const trampa = BRANDS.flatMap(b => b.oficiales).find(o => (`.${propio}`).includes(`.${o}.`) || (plataforma && propio.replace(/-/g, '.').includes(o)));
-      if(trampa) add(30, `Pone “${trampa}” al principio para parecer el sitio oficial, pero el dominio real es ${plataforma ? host : registrable}.`, 'Typosquatting de marca');
+      const trampa = BRANDS.flatMap(b => b.oficiales).find(o => (`.${propio}`).includes(`.${o}.`) || (plataforma && propio.replace(/-?dotcom/, '.com').replace(/-/g, '.').includes(o)));
+      if(trampa) add(plataforma ? 45 : 30, `Pone “${trampa}” al principio para parecer el sitio oficial, pero el dominio real es ${plataforma ? host : registrable}.`, 'Typosquatting de marca');
       else if(/(gob|gov)[.-]?do[.-]/.test(propio + (plataforma ? '.' : ''))) add(30, `Lleva “gob.do” dentro del nombre para parecer un sitio del Estado, pero el dominio real es ${plataforma ? host : registrable}.`, 'Typosquatting de marca');
     }
+    imitaA = marcaHit ? {nombre: marcaHit.b.nombre, estado: !!marcaHit.b.estado} : null;
     const imita = !!marcaHit && (marcaHit.tipo === 'typo' || marcaHit.tipo === 'mencion');
     if(esIdn && !findings.some(f => f.cat === 'Homógrafo / punycode')){
       add(0, `Usa caracteres internacionales (“${unicode}”). Es normal en dominios con ñ, acentos u otros alfabetos.`, 'Info');
@@ -672,8 +713,10 @@
       if(plataforma && !enEmpresa && !imita && ruta.length > 1){
         const b = BRANDS.find(x => x.claves.some(k => ruta.split(/[\/._-]+/).includes(k)));
         const e = b || ruta.split('/').slice(0, 10).map(t => nombraAlEstado(esqueleto(t.replace(/\./g, '-')), true)).find(Boolean);
+        if(e) imitaA = {nombre: e.nombre, estado: !b};
         if(e) add(20, `Es una página gratuita en ${plataforma} que usa el nombre ${deNombre(e.nombre)} en su dirección.`, 'Hosting instantáneo sospechoso');
       }
+      if(!esIp && !GOBIERNO_EXTRANJERO.test(host)) tecnicasRecientes({host, propio, registrable, plataforma, imita, wordHost, tldRiesgo, ruta, rutaReal: parsed.path || ''}, add);
     }
     const randomLabel = conocido || esIp || (plataforma && NOMBRE_AL_AZAR_NORMAL.includes(plataforma)) || GOBIERNO_EXTRANJERO.test(host) ? null : propio.split('.').find(l => {
       if(l.length < 5 || l.startsWith('xn--')) return false;
@@ -698,7 +741,7 @@
     const categories = [...new Set(findings.filter(f => f.pts > 0).map(f => f.cat))];
     const CATS_REVISION = ['Typosquatting de marca', 'Homógrafo / punycode', 'Dominio oculto', 'IP como dominio', 'Hosting instantáneo sospechoso'];
     const paraRevision = !ipPrivada && !conocido && (findings.some(f => CATS_REVISION.includes(f.cat) && f.pts >= 20) || score >= 25);
-    return {score, findings, reasons, categories, registrable, unicode: esIdn ? unicode : null, oficialDe, paraRevision};
+    return {score, findings, reasons, categories, registrable, unicode: esIdn ? unicode : null, oficialDe, imitaA, paraRevision};
   }
   const APOYO = {desde: 50, suma: 15, independientes: ['vt', 'virustotal', 'urlhaus', 'indicadores', 'ia']};
   function puntajeConApoyo(puntajes, apoya){
