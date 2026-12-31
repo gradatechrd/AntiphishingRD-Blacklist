@@ -1,4 +1,4 @@
-# Script RouterOS. Generado por AntiPhishingRD (2026-12-29T16:05:54.911Z).
+# Script RouterOS. Generado por AntiPhishingRD (2026-12-31T00:11:06.148Z).
 # Importar con: /import file-name=mikrotik-antiphishingrd.rsc
 /ip dns static
 remove [find comment="AntiPhishingRD"]
@@ -88,6 +88,7 @@ add name=pdfmun.software type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=plkupteraz643287467123.forum type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=popularenlineabus.com type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=popularenlineas.com type=A address=0.0.0.0 comment="AntiPhishingRD"
+add name=popularenlineaseguridad.com type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=portal-bhd.lovable.app type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=post-info-swiss.com type=A address=0.0.0.0 comment="AntiPhishingRD"
 add name=prepstarcenter.com type=A address=0.0.0.0 comment="AntiPhishingRD"

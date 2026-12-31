@@ -6,7 +6,7 @@
   "app-banreservas": "2026-12-23T03:14:48.452Z",
   "banco-bhd": "2026-12-24T02:41:01.450Z",
   "bancopopular-rd": "2026-12-23T10:27:15.332Z",
-  "bancopopulardominicano": "2026-12-23T10:27:59.162Z",
+  "bancopopulardominicano": "2026-12-31T00:07:33.262Z",
   "bancopopularrd": "2026-12-30T18:40:50.074Z",
   "bancoqik": "2026-12-25T16:46:56.816Z",
   "banresevas": "2026-12-22T22:57:10.718Z",
@@ -44,6 +44,7 @@
   "bancoademi": "2026-12-25T09:22:36.560Z",
   "bancobhd": "2026-12-23T22:07:58.612Z",
   "bancocaribe": "2026-12-25T02:17:19.155Z",
+  "bancopopular-rd": "2026-12-31T00:06:30.887Z",
   "bancosantacruz": "2026-12-24T16:46:43.825Z",
   "banesco-rd": "2026-12-25T02:16:53.758Z",
   "banescord": "2026-12-24T21:54:13.969Z",
@@ -75,7 +76,7 @@
   "pasaportesrd": "2026-12-29T02:31:15.464Z",
   "paso-rapido": "2026-12-26T19:38:33.234Z",
   "plansocial": "2026-12-28T01:10:28.247Z",
-  "popular-enlinea": "2026-12-23T17:30:11.714Z",
+  "popular-enlinea": "2026-12-31T00:07:58.642Z",
   "promerica-rd": "2026-12-24T21:52:58.612Z",
   "promericard": "2026-12-24T16:47:09.241Z",
   "scotiabank-rd": "2026-12-24T09:28:16.648Z",
@@ -92,21 +93,6 @@
    "termino": "popularenlinea",
    "desde": "2026-10-05"
   },
-  "popularenlineacelu.pages.dev": {
-   "marca": "Banco Popular Dominicano",
-   "termino": "popularenlinea",
-   "desde": "2026-10-18"
-  },
-  "popularenlineaesp.com": {
-   "marca": "Banco Popular Dominicano",
-   "termino": "popularenlinea",
-   "desde": "2026-10-07"
-  },
-  "popularenlineaseguridad.com": {
-   "marca": "Banco Popular Dominicano",
-   "termino": "popularenlinea",
-   "desde": "2026-10-06"
-  },
   "popularenlineasug.com": {
    "marca": "Banco Popular Dominicano",
    "termino": "popularenlinea",
@@ -122,7 +108,10 @@
   "popularenlinea.ink": "2026-12-23",
   "popularenlinea.xyz": "2026-12-23",
   "popularenlineabus.com": "2026-12-30",
+  "popularenlineacelu.pages.dev": "2026-12-31",
+  "popularenlineaesp.com": "2026-12-31",
   "popularenlineas.com": "2026-12-30",
+  "popularenlineaseguridad.com": "2026-12-31",
   "popularenlineasgbus.com": "2026-12-30",
   "vimenca.net": "2026-12-30",
   "xn--bononavideo-beb.fondesevicol.com": "2026-12-27"

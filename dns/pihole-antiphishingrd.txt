@@ -1,4 +1,4 @@
-# Lista Pi-hole (formato hosts). Generado por AntiPhishingRD (2026-12-29T16:05:54.911Z).
+# Lista Pi-hole (formato hosts). Generado por AntiPhishingRD (2026-12-31T00:11:06.148Z).
 0.0.0.0 02teste.cc
 0.0.0.0 0rder-ver1f2345.com
 0.0.0.0 1profitdeal.com
@@ -85,6 +85,7 @@
 0.0.0.0 plkupteraz643287467123.forum
 0.0.0.0 popularenlineabus.com
 0.0.0.0 popularenlineas.com
+0.0.0.0 popularenlineaseguridad.com
 0.0.0.0 portal-bhd.lovable.app
 0.0.0.0 post-info-swiss.com
 0.0.0.0 prepstarcenter.com

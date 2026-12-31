@@ -170,6 +170,8 @@ popularenlineabus.com
 *.popularenlineabus.com
 popularenlineas.com
 *.popularenlineas.com
+popularenlineaseguridad.com
+*.popularenlineaseguridad.com
 portal-bhd.lovable.app
 *.portal-bhd.lovable.app
 post-info-swiss.com

@@ -1,4 +1,4 @@
-# ACL dstdomain para Squid. Generado por AntiPhishingRD (2026-12-29T16:05:54.911Z).
+# ACL dstdomain para Squid. Generado por AntiPhishingRD (2026-12-31T00:11:06.148Z).
 # En squid.conf: acl antiphishingrd dstdomain "/ruta/a/este/archivo"
 #                http_access deny antiphishingrd
 .02teste.cc
@@ -86,6 +86,7 @@
 .plkupteraz643287467123.forum
 .popularenlineabus.com
 .popularenlineas.com
+.popularenlineaseguridad.com
 .portal-bhd.lovable.app
 .post-info-swiss.com
 .prepstarcenter.com
