@@ -1,5 +1,5 @@
 {
- "pausaHasta": 0,
+ "pausaHasta": 1798702166517,
  "terminos": {
   "alticerd": "2026-12-26T02:06:51.718Z",
   "apaprd": "2026-12-24T09:27:24.630Z",
@@ -50,7 +50,7 @@
   "banescord": "2026-12-24T21:54:13.969Z",
   "banreserva": "2026-12-30T03:40:01.111Z",
   "banresevas": "2026-12-30T03:41:26.507Z",
-  "bhdleon": "2026-12-23T22:07:33.313Z",
+  "bhdleon": "2026-12-31T06:29:26.517Z",
   "bono-navi": "2026-12-27T21:03:58.503Z",
   "bonogob": "2026-12-28T01:12:05.844Z",
   "bonosgob": "2026-12-28T08:13:47.119Z",
@@ -69,7 +69,7 @@
   "mibanreservas": "2026-12-30T11:18:05.184Z",
   "mibhd": "2026-12-24T02:41:26.867Z",
   "migracion-rd": "2026-12-29T17:51:40.297Z",
-  "mipopularenlinea": "2026-12-23T17:30:37.104Z",
+  "mipopularenlinea": "2026-12-31T06:29:00.279Z",
   "multas-digesett": "2026-12-27T02:36:45.597Z",
   "pago-dgii": "2026-12-26T15:20:28.255Z",
   "pagosdgii": "2026-12-26T15:20:02.909Z",
@@ -87,18 +87,7 @@
   "superaterd": "2026-12-27T02:37:11.130Z",
   "tarjeta-superate": "2026-12-27T09:29:49.811Z"
  },
- "cola": {
-  "popularenlineabgs.com": {
-   "marca": "Banco Popular Dominicano",
-   "termino": "popularenlinea",
-   "desde": "2026-10-05"
-  },
-  "popularenlineasug.com": {
-   "marca": "Banco Popular Dominicano",
-   "termino": "popularenlinea",
-   "desde": "2026-10-05"
-  }
- },
+ "cola": {},
  "vistos": {
   "bononavideno-gob-pa.org": "2026-12-27",
   "brisitanavidena2025.info": "2026-12-28",
@@ -107,12 +96,14 @@
   "digesetttt.cc": "2026-12-27",
   "popularenlinea.ink": "2026-12-23",
   "popularenlinea.xyz": "2026-12-23",
+  "popularenlineabgs.com": "2026-12-31",
   "popularenlineabus.com": "2026-12-30",
   "popularenlineacelu.pages.dev": "2026-12-31",
   "popularenlineaesp.com": "2026-12-31",
   "popularenlineas.com": "2026-12-30",
   "popularenlineaseguridad.com": "2026-12-31",
   "popularenlineasgbus.com": "2026-12-30",
+  "popularenlineasug.com": "2026-12-31",
   "vimenca.net": "2026-12-30",
   "xn--bononavideo-beb.fondesevicol.com": "2026-12-27"
  }
