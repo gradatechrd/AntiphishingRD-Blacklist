@@ -12,7 +12,7 @@
   "bancopopular-rd": "2026-12-23T10:27:15.332Z",
   "bancopopulardominicano": "2026-12-31T00:07:33.262Z",
   "bancopopularrd": "2026-12-30T18:40:50.074Z",
-  "bancoqik": "2026-12-25T16:46:56.816Z",
+  "bancoqik": "2027-01-02T03:39:03.513Z",
   "banesco-rd": "2027-01-01T17:59:56.980Z",
   "banescord": "2027-01-01T17:59:27.330Z",
   "banresevas": "2026-12-22T22:57:10.718Z",
@@ -22,7 +22,8 @@
   "bonos-rd": "2026-12-28T19:12:13.348Z",
   "brisita-navi": "2026-12-27T21:05:30.594Z",
   "brisitanavi": "2026-12-27T21:05:03.952Z",
-  "clarodominicana": "2026-12-25T21:53:13.157Z",
+  "cardnetrd": "2027-01-02T03:39:32.988Z",
+  "clarodominicana": "2027-01-02T03:40:11.903Z",
   "digesett": "2026-12-26T23:05:06.427Z",
   "edenorte": "2026-12-26T02:07:59.542Z",
   "gobiernodominicano": "2026-12-29T23:17:56.049Z",
@@ -62,7 +63,6 @@
   "bonosgob": "2026-12-28T08:13:47.119Z",
   "bonosrd": "2026-12-28T08:14:12.394Z",
   "bonosuperate": "2026-12-27T16:32:42.823Z",
-  "cardnetrd": "2026-12-25T16:47:22.203Z",
   "claro-rd": "2026-12-25T21:53:41.088Z",
   "dgii": "2026-12-26T08:42:48.731Z",
   "edeeste": "2026-12-26T08:42:23.231Z",
@@ -89,15 +89,10 @@
   "superaterd": "2026-12-27T02:37:11.130Z",
   "tarjeta-superate": "2026-12-27T09:29:49.811Z"
  },
- "cola": {
-  "bancoademi.world": {
-   "marca": "Banco Ademi",
-   "termino": "bancoademi",
-   "desde": "2026-10-14"
-  }
- },
+ "cola": {},
  "vistos": {
   "asociacionpopular.click": "2027-01-01",
+  "bancoademi.world": "2027-01-02",
   "bancocaribe.net": "2027-01-01",
   "bancocaribeqa.infocorp.uy": "2027-01-01",
   "bononavideno-gob-pa.org": "2026-12-27",
